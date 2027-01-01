@@ -10,6 +10,14 @@ passphrase. Only salted hashes are anchored — inside a Bitcoin Class C
 OP_RETURN payload — so a record can be proven decades from now against
 the one ledger no company can switch off.
 
+**Builders: start with [BUILDERS.md](BUILDERS.md)** — one page with the
+API, the agent-access pattern, and the rules of the road.
+**Schemas: [SCHEMAS.md](SCHEMAS.md)** — the published registry.
+More runnable examples: `examples/signet-quickstart.mjs` (payload +
+broadcast walkthrough) and `examples/agent-access.mjs` (scoped,
+expiring delegation to an AI agent — allowed questions verify,
+everything else is denied).
+
 ## Quickstart
 
 ```sh
