@@ -76,6 +76,24 @@ nonce)`. Pending proofs, wrong roots, and digest mismatches are
 refused by `verifyTimestamp`. Run it:
 `node sdk/examples/timestamp.mjs`.
 
+## Alongside Ethereum (EAS)
+
+A record does not have to choose a chain. The same root that anchors
+to Bitcoin can also be attested on an EVM chain with EAS. The
+envelope schema `nic_attestation` (see [SCHEMAS.md](SCHEMAS.md))
+wraps a record's root and names the EAS schema and chain the
+envelope's root is mirrored under. The Bitcoin side gives the record
+an anchor in the chain with the longest history; the EAS side puts
+the same root where EVM tooling already looks. Neither replaces the
+other.
+
+`sdk/examples/dual-anchor.mjs` runs the flow: attest, wrap in the
+envelope, timestamp the envelope root with OpenTimestamps, and print
+the exact EAS payload for the same root — the schema string
+`bytes32 recordRoot` and its ABI-encoded data, built by hand with no
+EAS dependency. The example prepares the payload; submitting it is
+your step, with your existing EAS stack and a funded wallet.
+
 ## Schemas
 
 Built-ins: `home_deed`, `homeowners_policy`, `hvac_warranty_escrow` —
@@ -112,6 +130,8 @@ verifies; the coverage-amount question is denied, out of scope.
 - `sdk/examples/signet-quickstart.mjs` — payload + broadcast walkthrough.
 - `sdk/examples/agent-access.mjs` — scoped agent delegation.
 - `sdk/examples/timestamp.mjs` — OpenTimestamps stamp → parse → verify-status.
+- `sdk/examples/dual-anchor.mjs` — one root anchored to Bitcoin and
+  prepared for EAS on Base.
 - `sdk/test/smoke.mjs` — the executable spec.
 - `sdk/test/ots.mjs` — OpenTimestamps format tests against a
   reference-client fixture (`node --test sdk/test/*.mjs` runs all).
