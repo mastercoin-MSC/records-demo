@@ -1,0 +1,444 @@
+/* Static payment options and cost estimates. No payment providers are contacted. */
+(function () {
+  "use strict";
+  const BTC_USD = 49381.28;
+  const FETCHED = "Dec 31, 2026";
+  const RATES = [
+    { name: "Low", rate: 1 },
+    { name: "Typical", rate: 10 },
+    { name: "High", rate: 50 }
+  ];
+  const DEALS = {
+    a: { name: "Deal A", total: 475000, label: "Deal A · $475,000 listing" },
+    b: { name: "Deal B", total: 356250, label: "Deal B · $356,250 sample price" }
+  };
+
+  const compact = n => n < 253 ? 1 : 3;
+  // Each input lists its scriptSig length and witness item lengths.
+  function size(inputs, outputs) {
+    const segwit = inputs.some(i => i.witness.length > 0);
+    let base = 4 + compact(inputs.length) + compact(outputs.length) + 4;
+    let witness = segwit ? 2 : 0;
+    for (const i of inputs) {
+      base += 36 + compact(i.scriptSig) + i.scriptSig + 4;
+      if (segwit) {
+        witness += compact(i.witness.length);
+        for (const w of i.witness) witness += compact(w) + w;
+      }
+    }
+    for (const o of outputs) base += 8 + compact(o) + o;
+    return Math.ceil((base * 4 + witness) / 4);
+  }
+
+  const P2TR = 34, P2WPKH = 22, P2SH = 23;
+  const RECEIPT = 74, EVIDENCE = 72;
+  // OP_RETURN, push byte, "omni" marker, and a 16-byte Omni simple-send payload.
+  const OMNI = 1 + 1 + 4 + 16;
+  const fundInput = { scriptSig: 0, witness: [72, 33] };
+  const anchorInput = { scriptSig: 0, witness: [64] };
+  // K_i and two keys, with OP_DROP, OP_CHECKSIGVERIFY and OP_CHECKSIG.
+  const leaf = 3 * (1 + 32) + 3;
+  // Two arbiters make six leaves; the first leaf is three branches deep.
+  const taprootInput = { scriptSig: 0, witness: [64, 64, leaf, 33 + 3 * 32] };
+  const redeem = 1 + 3 * (1 + 33) + 1 + 1;
+  const multisigInput = { scriptSig: 1 + 2 * (1 + 72) + 1 + redeem, witness: [] };
+
+  const S = {
+    btcFund: size([fundInput], [P2TR, P2TR, P2WPKH]),
+    btcRelease: size([taprootInput], [P2TR, RECEIPT]),
+    evidence: size([anchorInput], [P2TR, EVIDENCE]),
+    receipt: size([anchorInput], [P2TR, RECEIPT]),
+    usdtFund: size([fundInput], [P2SH, OMNI, P2WPKH]),
+    usdtRelease: size([multisigInput], [P2TR, OMNI, P2WPKH])
+  };
+
+  const plans = {
+    btc: [
+      [1, S.btcFund, "funding transaction"],
+      [1, S.evidence, "evidence anchor"],
+      [2, S.btcRelease, "releases, each carrying its receipt"]
+    ],
+    usdt: [
+      [2, S.usdtFund, "Omni funding transactions"],
+      [1, S.evidence, "evidence anchor"],
+      [2, S.usdtRelease, "multisig Omni releases"],
+      [2, S.receipt, "receipt anchors"]
+    ],
+    fiat: [
+      [1, S.evidence, "signed deal anchor"],
+      [1, S.evidence, "evidence anchor"],
+      [2, S.evidence, "release instruction anchors"],
+      [2, S.receipt, "receipt anchors"]
+    ]
+  };
+  const totalSize = p => p.reduce((n, x) => n + x[0] * x[1], 0);
+  const cents = n => Math.round((n + Number.EPSILON) * 100) / 100;
+  const miner = (plan, rate) => cents(totalSize(plan) * rate / 1e8 * BTC_USD);
+  const money = n => n.toLocaleString("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+  const sources = {
+    spec: { text: "Mastercoin Settlement draft, #1169", url: "https://github.com/mastercoin-MSC/mastercoin-core/blob/docs/settlement-standard-v0/doc/mastercoin/SETTLEMENT-STANDARD.md" },
+    btc: { text: "Coinbase BTC-USD spot price", url: "https://api.coinbase.com/v2/prices/BTC-USD/spot" },
+    omni: { text: "Mastercoin Core Omni encoding", url: "https://github.com/mastercoin-MSC/mastercoin-core/blob/docs/settlement-standard-v0/src/omnicore/encoding.cpp" },
+    tether: { text: "Tether fees", url: "https://tether.to/en/fees/" },
+    stripe: { text: "Stripe pricing", url: "https://stripe.com/pricing" },
+    stripeLocal: { text: "Stripe local payment methods and card disputes", url: "https://stripe.com/pricing/local-payment-methods" },
+    paypal: { text: "PayPal US business pricing (archived copy)", url: "https://web.archive.org/web/2026/https://www.paypal.com/us/business/fees" },
+    wells: { text: "Wells Fargo wire transfers", url: "https://www.wellsfargo.com/mobile-online-banking/wires/" },
+    escrow: { text: "Escrow.com fees and calculator", url: "https://www.escrow.com/fee-calculator" },
+    title: { text: "Chicago Title California residential escrow rate schedule (July 25, 2025)", url: "https://chicagotitlelibrary.com/getmedia/955e9f26-9663-4a1b-944a-7d038259b21d/CA-Escrow-Rate-Schedule-July-2025-Zone-7A-(2).pdf" },
+    disputes: { text: "Stripe dispute timing", url: "https://docs.stripe.com/disputes/how-disputes-work" }
+  };
+  const sourceKeys = Object.keys(sources);
+
+  const commonAdds = "The signed deal, the evidence, a signed release instruction anchored on Bitcoin, and a receipt recording the provider's signed payout confirmation.";
+  const options = {
+    btc: {
+      name: "BTC escrow",
+      holder: "A separate Bitcoin escrow for each milestone. Releasing needs the payer and payee, or one of them and an arbiter.",
+      adds: "The signed deal, the evidence, a release instruction anchored on Bitcoin, and a receipt written with each release.",
+      trust: "Bitcoin, the evidence issuers and the signers. A colluding pair of signers can redirect funds. The value of BTC can change, and converting to or from bank dollars depends on an exchange."
+    },
+    usdt: {
+      name: "USDT on Omni",
+      holder: "The escrow itself. Omni USDT follows the Bitcoin address holding it, so each milestone uses a 2-of-3 multisig escrow like the payer, payee and arbiter escrow described in Mastercoin Core #1134.",
+      adds: "The signed deal, the evidence, a release instruction anchored on Bitcoin, and a receipt, with the same kind of release paths and refunds as BTC.",
+      trust: "The stablecoin issuer (Tether), the Omni network, the arbitrating signers, and an exchange for moving between bank dollars and USDT. This is a proposed v1 option."
+    },
+    bank: {
+      name: "Bank, ACH or wire",
+      holder: "A licensed escrow agent or title company, or a payment platform. Mastercoin never holds the dollars.",
+      adds: commonAdds,
+      trust: "The bank, escrow agent or platform holds and moves the money and must confirm each payout. An unsigned, missing or expired provider confirmation is refused. This is a proposed v1 option."
+    },
+    card: {
+      name: "Credit card",
+      holder: "The card payment processor, or a licensed escrow agent using that processor. Mastercoin never holds the dollars.",
+      adds: commonAdds,
+      trust: "The processor and card network. Card payments can be charged back for months; Stripe says disputes usually arrive within 120 days of payment, and network rules can allow more time. A milestone counts as settled only after the processor attests that the chargeback window has closed, or accepts the chargeback risk in writing. This is a proposed v1 option."
+    }
+  };
+
+  let selected = "btc";
+  let costDeal = "a";
+  let onChange = () => {};
+  let lockedCheck = () => false;
+  let allowedCheck = () => true;
+  const $ = id => document.getElementById(id);
+  const node = (tag, cls, text) => {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  };
+  function ref(parent, keys) {
+    const sup = node("sup", "cost-ref");
+    keys.forEach((k, i) => {
+      if (i) sup.appendChild(document.createTextNode(","));
+      const a = node("a", "", "[" + (sourceKeys.indexOf(k) + 1) + "]");
+      a.href = "#cost-src-" + k;
+      a.setAttribute("aria-label", "Source " + (sourceKeys.indexOf(k) + 1) + ": " + sources[k].text);
+      a.addEventListener("click", e => {
+        e.preventDefault();
+        const target = $("cost-src-" + k);
+        target.closest("details").open = true;
+        target.scrollIntoView({ block: "center" });
+      });
+      sup.appendChild(a);
+    });
+    parent.appendChild(sup);
+    return parent;
+  }
+
+  // California residential escrow: one published regional schedule, not a US average.
+  function titleFee(total) {
+    if (total <= 100000) return 1050;
+    if (total <= 500000) return cents(1050 + (total - 100000) / 10000 * 10);
+    if (total <= 750000) return cents(1450 + (total - 500000) / 10000 * 15);
+    if (total <= 1000000) return cents(1725 + (total - 750000) / 10000 * 10);
+    if (total <= 1500000) return cents(1975 + (total - 1000000) / 10000 * 5);
+    return 2450;
+  }
+  function escrowFee(total) {
+    const tiers = [
+      [5000, .026, 50], [50000, .024, 130], [200000, .019, 1200],
+      [500000, .015, 3800], [1000000, .012, 7500], [3000000, .01, 12000]
+    ];
+    const t = tiers.find(x => total <= x[0]);
+    return cents(Math.max(t[2], total * t[1]));
+  }
+
+  function renderChoice() {
+    const box = $("opp-payment");
+    const locked = lockedCheck();
+    const disabled = locked || !allowedCheck();
+    const focused = document.activeElement && box.contains(document.activeElement) ? document.activeElement.id : null;
+    box.replaceChildren();
+    const fs = node("fieldset", "pay-fieldset");
+    fs.appendChild(node("legend", "", "How it's paid"));
+    const grid = node("div", "pay-options");
+    for (const [key, o] of Object.entries(options)) {
+      const label = node("label", "pay-option" + (selected === key ? " selected" : ""));
+      const input = node("input");
+      input.type = "radio";
+      input.name = "pay-method";
+      input.id = "pay-" + key;
+      input.value = key;
+      input.checked = selected === key;
+      input.disabled = disabled;
+      input.addEventListener("change", () => {
+        if (!input.checked) return;
+        if (lockedCheck() || !allowedCheck()) { renderChoice(); return; }
+        selected = key;
+        onChange();
+      });
+      label.append(input, node("span", "", o.name));
+      grid.appendChild(label);
+    }
+    fs.appendChild(grid);
+    box.appendChild(fs);
+
+    const o = options[selected];
+    const detail = node("div", "kv-list pay-detail");
+    detail.id = "pay-detail";
+    detail.dataset.method = selected;
+    for (const [k, v] of [["Who holds the money", o.holder], ["What Mastercoin adds", o.adds], ["Trust that remains", o.trust]]) {
+      const row = node("div", "pay-detail-row");
+      row.append(node("span", "kv-key", k), node("span", "kv-val", v));
+      detail.appendChild(row);
+    }
+    box.appendChild(detail);
+    const note = node("p", "cost-note", "Both simulated deals use the chosen method. ");
+    if (selected === "bank") {
+      note.appendChild(document.createTextNode("Platform options include Venmo Business or PayPal platform tools, where the provider supports escrow. "));
+    }
+    note.appendChild(document.createTextNode(locked
+      ? "The payment method is fixed for this run. Reset the simulated settlement to choose another. "
+      : (!allowedCheck() ? "Only the Resident can change the payment method. " : "")));
+    box.appendChild(note);
+    const draft = node("p", "cost-note", "Based on the ");
+    const a = node("a", "text-link", "draft Mastercoin settlement standard, section 9");
+    a.href = sources.spec.url;
+    a.target = "_blank";
+    a.rel = "noopener noreferrer";
+    draft.append(a, document.createTextNode(". Dollar payments are proposed and not implemented."));
+    box.appendChild(draft);
+    if (focused && $(focused)) $(focused).focus({ preventScroll: true });
+  }
+
+  function rangeCell(plan) {
+    const c = node("td", "cost-value");
+    c.dataset.label = "Estimate with Mastercoin";
+    RATES.forEach(r => {
+      const line = node("div", "cost-rate");
+      line.append(node("span", "", r.name + " · " + r.rate + " sat/vB"), node("strong", "", money(miner(plan, r.rate))));
+      c.appendChild(line);
+    });
+    return c;
+  }
+
+  function renderCosts() {
+    const box = $("opp-costs");
+    const focused = document.activeElement && box.contains(document.activeElement) ? document.activeElement.id : null;
+    // Preserve footnotes and calculation disclosures across role and payment changes.
+    const open = Array.from(box.querySelectorAll("details")).map(d => d.open);
+    box.replaceChildren();
+
+    const head = node("div", "cost-head");
+    head.appendChild(node("h4", "", "Cost comparison · estimates"));
+    const selectLabel = node("label", "cost-select");
+    selectLabel.appendChild(node("span", "sr-only", "Deal for cost comparison"));
+    const select = node("select");
+    select.id = "cost-deal";
+    for (const [k, d] of Object.entries(DEALS)) {
+      const op = node("option", "", d.label);
+      op.value = k;
+      select.appendChild(op);
+    }
+    select.value = costDeal;
+    select.addEventListener("change", () => { costDeal = select.value; renderCosts(); });
+    selectLabel.appendChild(select);
+    head.appendChild(selectLabel);
+    box.appendChild(head);
+
+    const total = DEALS[costDeal].total;
+    const first = cents(total * .1);
+    const intro = node("p", "cost-note", "All figures below are estimates for one deal: " + money(total) + ", paid in milestones of " +
+      money(first) + " and " + money(total - first) + ". Bitcoin and USDT values use 1 BTC = " + money(BTC_USD) + ".");
+    intro.id = "cost-intro";
+    ref(intro, ["btc"]);
+    box.appendChild(intro);
+
+    const title = titleFee(total);
+    const ach = Math.min(5, total * .008);
+    const card = cents(total * .029 + .30);
+    const escrow = escrowFee(total);
+
+    const rows = [
+      {
+        id: "btc", method: "btc", name: "BTC escrow", plan: plans.btc, base: 0,
+        note: "Miner fees only. Mastercoin protocol fee: $0.", refs: ["spec", "btc"],
+        trad: [{ label: "Escrow.com standard", value: escrow }, { label: "Chicago Title escrow", value: title }],
+        tradRefs: ["escrow", "title"]
+      },
+      {
+        id: "usdt", method: "usdt", name: "USDT on Omni", plan: plans.usdt, base: 0,
+        note: "Miner fees only. Assumes the payer already holds USDT worth $1 per token.", refs: ["spec", "omni", "btc"],
+        trad: [{ label: "Escrow.com standard", value: escrow }, { label: "Chicago Title escrow", value: title }],
+        tradRefs: ["escrow", "title"]
+      },
+      {
+        id: "ach", method: "bank", name: "Bank ACH through an escrow agent", plan: plans.fiat, base: title + ach,
+        note: money(title) + " escrow agent + " + money(ach) + " Stripe ACH + Bitcoin anchors.", refs: ["title", "stripe", "spec"],
+        trad: [{ label: "Chicago Title escrow alone", value: title }, { label: "Stripe ACH alone", value: ach }],
+        tradRefs: ["title", "stripe"]
+      },
+      {
+        id: "wire", method: "bank", name: "Bank wire through an escrow agent", plan: plans.fiat, base: title + 30,
+        note: money(title) + " escrow agent + $30.00 Wells Fargo digital wire + Bitcoin anchors.", refs: ["title", "wells", "spec"],
+        trad: [{ label: "Chicago Title escrow + wire", value: title + 30 }, { label: "Wells Fargo wire alone", value: 30 }],
+        tradRefs: ["title", "wells"]
+      },
+      {
+        id: "card", method: "card", name: "Credit card through a processor", plan: plans.fiat, base: card,
+        note: money(card) + " Stripe card processing + Bitcoin anchors. No separate escrow-agent fee included.", refs: ["stripe", "spec"],
+        trad: [
+          { label: "Stripe card processing", value: card },
+          { label: "PayPal Checkout or Venmo", value: cents(total * .0349 + .49) },
+          { label: "PayPal credit and debit cards", value: cents(total * .0299 + .49) }
+        ],
+        tradRefs: ["stripe", "paypal"]
+      }
+    ];
+
+    const table = node("table", "cost-table");
+    table.id = "cost-table";
+    const caption = node("caption", "sr-only", "Estimated escrow and payment fees for " + DEALS[costDeal].name);
+    table.appendChild(caption);
+    const thead = node("thead");
+    const hr = node("tr");
+    for (const h of ["Payment option", "Estimate with Mastercoin", "Traditional estimate"]) {
+      const th = node("th", "", h); th.scope = "col"; hr.appendChild(th);
+    }
+    thead.appendChild(hr); table.appendChild(thead);
+    const tbody = node("tbody");
+
+    for (const r of rows) {
+      const tr = node("tr", r.method === selected ? "cost-selected" : "");
+      tr.dataset.cost = r.id;
+      const th = node("th", "", "");
+      th.scope = "row";
+      th.appendChild(node("span", "cost-name", r.name));
+      if (r.method === selected) th.appendChild(node("span", "cost-badge", "Selected"));
+      th.appendChild(node("span", "cost-desc", r.note));
+      ref(th.lastChild, r.refs);
+      tr.appendChild(th);
+
+      const mc = rangeCell(r.plan);
+      if (r.base > 0) {
+        mc.replaceChildren();
+        RATES.forEach(rate => {
+          const line = node("div", "cost-rate");
+          line.append(node("span", "", rate.name + " · " + rate.rate + " sat/vB"),
+            node("strong", "", money(cents(r.base + miner(r.plan, rate.rate)))));
+          mc.appendChild(line);
+        });
+      }
+      tr.appendChild(mc);
+
+      const td = node("td", "cost-value");
+      td.dataset.label = "Traditional estimate";
+      r.trad.forEach(t => {
+        const line = node("div", "cost-rate traditional");
+        line.append(node("span", "", t.label), node("strong", "", money(t.value)));
+        td.appendChild(line);
+      });
+      const diff = cents(r.base + miner(r.plan, 10) - r.trad[0].value);
+      let comparison;
+      if (diff > 0) comparison = "At the typical Bitcoin fee rate, the estimate with Mastercoin is " + money(diff) + " more than " + r.trad[0].label + ".";
+      else if (diff < 0) comparison = "At the typical Bitcoin fee rate, the estimate with Mastercoin is " + money(-diff) + " less than " + r.trad[0].label + ".";
+      else comparison = "At the typical Bitcoin fee rate, the estimates are equal.";
+      ref(td, r.tradRefs);
+      td.appendChild(node("div", "cost-diff", comparison));
+      tr.appendChild(td);
+      tbody.appendChild(tr);
+    }
+    table.appendChild(tbody);
+    box.appendChild(table);
+
+    const scope = node("p", "cost-scope", "This compares only the escrow and payment portion. Title companies also provide title insurance and legal work, which this does not replace.");
+    box.appendChild(scope);
+
+    const calc = node("details", "cost-details");
+    calc.appendChild(node("summary", "", "How these estimates are calculated"));
+    const add = (parent, text, refs) => {
+      const p = node("p", "", text);
+      if (refs) ref(p, refs);
+      parent.appendChild(p);
+      return p;
+    };
+    add(calc, "The draft settlement standard defines the transaction structure but does not list byte sizes. These sizes are calculated from that structure for a successful deal with two milestones and two arbiters, using one input per transaction and the listed change outputs. Each size is rounded up to a whole virtual byte. Virtual bytes equal the transaction weight divided by four, rounded up.", ["spec"]);
+    const ul = node("ul");
+    for (const [name, p] of [["BTC escrow", plans.btc], ["USDT on Omni", plans.usdt], ["Bank or card anchors", plans.fiat]]) {
+      ul.appendChild(node("li", "", name + ": " + p.map(x => x[0] + " × " + x[1] + " vB (" + x[2] + ")").join(" + ") + " = " + totalSize(p).toLocaleString("en-US") + " vB."));
+    }
+    calc.appendChild(ul);
+    add(calc, "Fee = total vB × sat/vB. The low, typical and high rates (1, 10 and 50 sat/vB) are illustrative scenarios, not live quotes. BTC price: " + money(BTC_USD) + ", fetched " + FETCHED + ".", ["btc"]);
+    add(calc, "USDT uses a separate Omni simple send to fund and release each 2-of-3 P2SH escrow, following the multisig design of #1134, plus a separate receipt anchor for each release. Dollar payments use the evidence-anchor size for the signed deal and release instructions, because the draft does not yet define separate formats for those.", ["omni", "spec"]);
+    add(calc, "Fiat collection is estimated as one upfront payment for the whole deal. Stripe ACH Direct Debit: 0.8%, capped at $5.00. Stripe domestic cards: 2.9% + $0.30. PayPal Checkout or Venmo: 3.49% + $0.49; PayPal cards: 2.99% + $0.49. Wells Fargo digital wire: $30.00, unless waived.", ["stripe", "paypal", "wells"]);
+    add(calc, "Escrow.com standard fee for this amount: 1.5%. Escrow.com lists credit card and PayPal processing as unavailable above $5,000, so no card-funded Escrow.com price is shown.", ["escrow"]);
+    add(calc, "Chicago Title is one published example from ten Northern California counties, not a national average. For $100,001 to $500,000 it lists $1,050 plus $10 per $10,000 over $100,000; this estimate applies that increment proportionally. The bank options assume the same escrow-agent fee.", ["title"]);
+    add(calc, "Disputed Stripe card payments can add a $15.00 dispute fee. Card limits, international fees and availability depend on the processor and the buyer's card.", ["stripeLocal"]);
+    add(calc, "Not included: exchange and conversion fees, spreads, arbitrator fees, escrow disbursements, receiving-bank fees, refunds, disputes and title insurance. Small BTC amounts left in USDT outputs are also excluded. These exclusions mean the on-chain estimates are not the full cost of converting bank dollars.", null);
+    const ta = cents(total * .001);
+    add(calc, "As a separate reference, direct acquisition from Tether is 0.1% (estimated " + money(ta) + " here), with a minimum of 100,000 USD per acquisition or redemption. Direct redemption is the greater of $1,000 or 0.1% (estimated " + money(Math.max(1000, ta)) + "). A one-time verification fee of 150 USD in Tether tokens also applies. These direct fees are not added to the USDT row.", ["tether"]);
+    box.appendChild(calc);
+
+    const foot = node("details", "cost-details cost-sources");
+    foot.open = true;
+    foot.appendChild(node("summary", "", "Sources and footnotes"));
+    const ol = node("ol");
+    sourceKeys.forEach(k => {
+      const li = node("li");
+      li.id = "cost-src-" + k;
+      const a = node("a", "text-link", sources[k].text);
+      a.href = sources[k].url;
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      li.append(a, document.createTextNode(" · fetched " + FETCHED));
+      ol.appendChild(li);
+    });
+    foot.appendChild(ol);
+    box.appendChild(foot);
+    Array.from(box.querySelectorAll("details")).forEach((d, i) => { if (open[i] !== undefined) d.open = open[i]; });
+    if (focused && $(focused)) $(focused).focus({ preventScroll: true });
+  }
+
+  function render() { renderChoice(); renderCosts(); }
+
+  globalThis.HomePayments = {
+    BTC_USD,
+    money,
+    deal: key => DEALS[key],
+    sats: (key, i) => {
+      const whole = Math.round(DEALS[key].total / BTC_USD * 1e8);
+      const first = Math.round(whole * .1);
+      return i === 0 ? first : whole - first;
+    },
+    dollars: (key, i) => {
+      const first = cents(DEALS[key].total * .1);
+      return i === 0 ? first : cents(DEALS[key].total - first);
+    },
+    selected: () => selected,
+    name: () => options[selected].name,
+    holder: () => options[selected].holder,
+    init(config) {
+      onChange = config.onChange;
+      lockedCheck = config.locked;
+      allowedCheck = config.allowed;
+      render();
+    },
+    render,
+    sizes: S
+  };
+})();

@@ -1,4 +1,4 @@
-/* Mastercoin Record Vault — real in-browser cryptography (zero build step, zero network).
+/* Mastercoin — real in-browser cryptography (zero build step, zero network).
  * Pure-JS SHA-256 + RFC 9162 Merkle proofs + DCAN v1 (65B) inside Bitcoin Class C OP_RETURN (75B)
  * + WebCrypto AES-256-GCM, ECDSA P-256 signing, and ECDH P-256 key re-wrapping.
  */

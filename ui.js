@@ -16,7 +16,7 @@
     $("view-resident").hidden = role !== "resident";
     $("view-agent").hidden = role !== "agent";
     $("view-pro").hidden = role !== "pro";
-    scheduleConnectors();
+    changed();
   }
   roleButtons.forEach((b) => b.addEventListener("click", () => setRole(b.dataset.role)));
 
@@ -44,29 +44,6 @@
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && !drawer.hidden) closeEvidence();
   });
-
-  /* --- Sources --- */
-  const sourceMap = {
-    deed: { kind: "home_deed", section: "records" },
-    insurance: { kind: "homeowners_policy", section: "records" },
-    warranty: { kind: "hvac_warranty_escrow", section: "records" },
-    escrow: { kind: null, section: null },
-  };
-  document.querySelectorAll("[data-source]").forEach((b) =>
-    b.addEventListener("click", () => {
-      const src = sourceMap[b.dataset.source];
-      if (b.dataset.source === "escrow") {
-        setRole("pro");
-        return;
-      }
-      openEvidence(src.section);
-      const card = document.querySelector('#vault-cards .vault-card[data-kind="' + src.kind + '"]');
-      if (card) {
-        document.querySelectorAll("#vault-cards .vault-card").forEach((c) => c.classList.toggle("active", c === card));
-        card.scrollIntoView({ block: "nearest" });
-      }
-    })
-  );
 
   /* --- Resident: draft request --- */
   const draftText =
@@ -111,13 +88,6 @@
     $("tl-inspection").classList.toggle("pending", !simulatedPass);
     $("tl-inspection").classList.toggle("done", simulatedPass);
     $("tl-inspection-state").textContent = simulatedPass ? "Passed (simulated)" : "Pending";
-    document.querySelectorAll("[data-cube-inspection]").forEach((t) => {
-      t.textContent = simulatedPass ? "Passed" : "Pending";
-      t.classList.toggle("cval-pending", !simulatedPass);
-      t.classList.toggle("cval-ok", simulatedPass);
-    });
-    document.querySelector("#cube-inspection").parentNode.querySelector(".clabel").textContent = simulatedPass ? "Simulated" : "Inspection";
-    fitCubeText();
     syncEscrow();
   });
 
@@ -159,17 +129,8 @@
   });
   const escrowSummary = $("escrow-summary");
   function syncEscrow() {
-    const m = escrowSummary.textContent.match(/\$[\d,]+/);
-    if (m) $("cube-escrow").textContent = m[0];
     const items = Array.from(document.querySelectorAll("#milestone-list .milestone-item"));
-    items.forEach((item, i) => {
-      const tile = document.querySelector('[data-cube-milestone="' + (i + 1) + '"]');
-      if (!tile) return;
-      const state = item.classList.contains("released") ? "Paid" : item.classList.contains("ready") ? "Ready" : "Locked";
-      tile.textContent = state;
-      tile.classList.toggle("cval-ok", state === "Paid");
-    });
-    fitCubeText();
+    changed();
     const released = items.filter((item) => item.classList.contains("released")).length;
     const total = items.length;
     if (!total) return;
@@ -189,117 +150,15 @@
   new MutationObserver(syncEscrow).observe(escrowSummary, { childList: true, characterData: true, subtree: true });
   new MutationObserver(syncEscrow).observe($("milestone-list"), { childList: true });
 
-  /* --- Keep every cube label inside its tile --- */
-  function fitCubeText() {
-    document.querySelectorAll(".cube-cell").forEach((cell) => {
-      const avail = Number(cell.dataset.size) - 20;
-      cell.querySelectorAll("text").forEach((t) => {
-        t.style.fontSize = "";
-        let size = parseFloat(getComputedStyle(t).fontSize);
-        let width = t.getComputedTextLength();
-        while (width > avail && size > 8) {
-          size = Math.min(size - 0.5, Math.floor((size * avail / width) * 2) / 2);
-          t.style.fontSize = size + "px";
-          width = t.getComputedTextLength();
-        }
-        if (width > avail) {
-          while (t.textContent.length > 1 && t.getComputedTextLength() > avail) {
-            t.textContent = t.textContent.replace(/…$/, "").slice(0, -1) + "…";
-          }
-        }
-      });
-    });
+  function changed() {
+    document.dispatchEvent(new CustomEvent("homefile:change"));
   }
-
-  /* --- Connector lines between sources, roles and the home file --- */
-  const SVGNS = "http://www.w3.org/2000/svg";
-  let connectorFrame = 0;
-  function drawConnectors() {
-    connectorFrame = 0;
-    const stage = document.querySelector(".stage");
-    const svg = $("connectors");
-    const cube = document.querySelector(".cube-svg");
-    const ctm = cube.getScreenCTM();
-    if (!ctm) return;
-    const box = stage.getBoundingClientRect();
-    svg.setAttribute("viewBox", "0 0 " + Math.max(1, box.width) + " " + Math.max(1, box.height));
-    svg.replaceChildren();
-    const point = (x, y) => {
-      const pt = new DOMPoint(x, y).matrixTransform(ctm);
-      return { x: pt.x - box.left, y: pt.y - box.top };
-    };
-    const mobile = window.matchMedia("(max-width: 820px)").matches;
-    function add(kind, start, end, active) {
-      const path = document.createElementNS(SVGNS, "path");
-      let d;
-      if (mobile) {
-        const mid = (start.y + end.y) / 2;
-        d = "M" + start.x + " " + start.y + " C" + start.x + " " + mid + " " + end.x + " " + mid + " " + end.x + " " + end.y;
-      } else {
-        const mid = (start.x + end.x) / 2;
-        d = "M" + start.x + " " + start.y + " C" + mid + " " + start.y + " " + mid + " " + end.y + " " + end.x + " " + end.y;
-      }
-      path.setAttribute("d", d);
-      path.setAttribute("class", "connector-" + kind + (active ? " active" : ""));
-      svg.appendChild(path);
-      [start, end].forEach((pt) => {
-        const dot = document.createElementNS(SVGNS, "circle");
-        dot.setAttribute("cx", pt.x);
-        dot.setAttribute("cy", pt.y);
-        dot.setAttribute("r", 3);
-        dot.setAttribute("class", "connector-dot " + kind);
-        svg.appendChild(dot);
-      });
-    }
-    const left = -218.23, right = 218.23;
-    if (!mobile) {
-      const sources = Array.from(document.querySelectorAll(".sources .node"));
-      sources.forEach((node, i) => {
-        let r = node.querySelector(".node-text").getBoundingClientRect();
-        const nr = node.getBoundingClientRect();
-        const sourceRight = Math.max.apply(null, sources.map((n) => n.querySelector(".node-text").getBoundingClientRect().right));
-        r = { right: sourceRight + 6, top: nr.top, height: nr.height };
-        const y = -70 + i * 42;
-        add("source", { x: r.right - box.left + 8, y: r.top + r.height / 2 - box.top }, point(left, y), false);
-      });
-      const roles = Array.from(document.querySelectorAll(".roles .role"));
-      roles.forEach((node, i) => {
-        const r = node.getBoundingClientRect();
-        add("role", { x: r.left - box.left - 8, y: r.top + r.height / 2 - box.top }, point(right, -55 + i * 55), node.classList.contains("active"));
-      });
-    } else {
-      // Top edge runs from the back corner (0,-252) down to the outer corners.
-      const sources = Array.from(document.querySelectorAll(".sources .node"));
-      sources.forEach((node) => {
-        const r = (node.querySelector(".node-text") || node).getBoundingClientRect();
-        const start = { x: r.left + r.width / 2 - box.left, y: r.bottom - box.top + 4 };
-        const center = point(0, -252).x;
-        const outer = point(right, -126).x;
-        const f = Math.max(-0.85, Math.min(0.85, (start.x - center) / (outer - center)));
-        add("source", start, point(right * f, -252 + 126 * Math.abs(f)), false);
-      });
-      const roles = Array.from(document.querySelectorAll(".roles .role"));
-      roles.forEach((node) => {
-        const r = node.getBoundingClientRect();
-        const start = { x: r.left + r.width / 2 - box.left, y: r.top - box.top - 4 };
-        const center = point(0, 252).x;
-        const outer = point(right, 126).x;
-        const f = Math.max(-0.85, Math.min(0.85, (start.x - center) / (outer - center)));
-        add("role", start, point(right * f, 252 - 126 * Math.abs(f)), node.classList.contains("active"));
-      });
-    }
-  }
-  function scheduleConnectors() {
-    if (!connectorFrame) connectorFrame = requestAnimationFrame(drawConnectors);
-  }
-  window.addEventListener("resize", scheduleConnectors);
-  if (window.ResizeObserver) new ResizeObserver(scheduleConnectors).observe(document.querySelector(".stage"));
-  fitCubeText();
-  syncEscrow();
-  scheduleConnectors();
-  if (document.fonts && document.fonts.ready) {
-    document.fonts.ready.then(() => { fitCubeText(); scheduleConnectors(); });
-  }
+  globalThis.HomeUI = {
+    setRole: setRole,
+    openEvidence: openEvidence,
+    closeEvidence: closeEvidence,
+    simulated: function () { return simulatedPass; }
+  };
 
   /* --- How it works --- */
   const how = $("how-dialog");
