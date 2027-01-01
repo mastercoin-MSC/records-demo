@@ -217,7 +217,7 @@
     const t0 = performance.now();
     const rec = state.records.homeowners_policy;
     if (!rec) return;
-    const fields = ["insured", "coverage_usd", "active_through", "insurer"];
+    const fields = ["insured", "coverage_type", "coverage_usd", "active_from", "active_through", "insurer"];
     const bundles = fields.map((f) => V.exportSelectiveProof(rec, f));
     state.activeProofs = bundles;
     state.tamperedProofs = null;

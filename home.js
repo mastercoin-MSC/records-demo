@@ -51,17 +51,17 @@
       },
       insurance: {
         id: "insurance", name: "Insurance", icon: icons.insurance, status: "Active", tone: "ok",
-        issuer: "Acme Home Insurance", date: "Through Dec 2027",
-  
-        kind: "homeowners_policy", fields: ["insured", "coverage_usd", "active_through", "insurer"],
+        issuer: "Acme Home Insurance", date: "Dec 2025 – Dec 2027",
+
+        kind: "homeowners_policy", fields: ["insured", "coverage_type", "coverage_usd", "active_from", "active_through", "insurer"],
         note: "The policy number and the full policy document stay private."
       },
       warranty: {
         id: "warranty", name: "HVAC warranty", icon: icons.warranty, status: "Active", tone: "ok",
-        issuer: "Premier Home Services", date: "Nov 12",
+        issuer: "Premier Home Services", date: "Nov 2026 – Nov 2036",
         summary: "10-year transferable warranty.",
-        kind: "hvac_warranty_escrow", fields: ["provider", "coverage_years"],
-        note: "This proof covers the provider and the warranty term."
+        kind: "hvac_warranty_escrow", fields: ["provider", "coverage_type", "coverage_years", "coverage_start", "coverage_end"],
+        note: "This proof covers the provider, the coverage type and the warranty term dates."
       },
       install: {
         id: "install", name: "HVAC install", icon: icons.install, status: "Installed", tone: "ok",
@@ -125,7 +125,9 @@
   const fieldNames = {
     property_address: "Address", title_status: "Title status", insured: "Insured",
     coverage_usd: "Coverage", active_through: "Insured through", insurer: "Insurer",
+    coverage_type: "Coverage type", active_from: "Insured from",
     provider: "Provider", coverage_years: "Warranty", record_kind: "Record type",
+    coverage_start: "Covered from", coverage_end: "Covered through",
     escrow_usd: "Escrow total", milestone_count: "Milestones"
   };
   function addKv(box, key, value, cls) {
