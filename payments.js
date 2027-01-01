@@ -87,7 +87,8 @@
     wells: { text: "Wells Fargo wire transfers", url: "https://www.wellsfargo.com/mobile-online-banking/wires/" },
     escrow: { text: "Escrow.com fees and calculator", url: "https://www.escrow.com/fee-calculator" },
     title: { text: "Chicago Title California residential escrow rate schedule (July 25, 2025)", url: "https://chicagotitlelibrary.com/getmedia/955e9f26-9663-4a1b-944a-7d038259b21d/CA-Escrow-Rate-Schedule-July-2025-Zone-7A-(2).pdf" },
-    disputes: { text: "Stripe dispute timing", url: "https://docs.stripe.com/disputes/how-disputes-work" }
+    disputes: { text: "Stripe dispute timing", url: "https://docs.stripe.com/disputes/how-disputes-work" },
+    base: { text: "Castle Labs L2 economics, using growthepie data for the 30 days to Dec 30, 2026", url: "https://castlelabs.io/research/l2-economics" }
   };
   const sourceKeys = Object.keys(sources);
 
@@ -224,6 +225,79 @@
     draft.append(a, document.createTextNode(". Dollar payments are proposed and not implemented."));
     box.appendChild(draft);
     if (focused && $(focused)) $(focused).focus({ preventScroll: true });
+  }
+
+  // Publication anchor: one P2TR key-path input, P2TR change and a 32-byte commitment.
+  const BASE_MEDIAN = 0.0011;
+  const plainCommitment = 1 + 1 + 32;
+  const pubDefaultSize = size([anchorInput], [P2TR, plainCommitment]);
+  const pubSize = size([{ scriptSig: 0, witness: [65] }], [P2TR, plainCommitment]);
+  const demoPubSize = size([anchorInput], [P2TR, 75]);
+  const smallMoney = n => "$" + n.toFixed(10).replace(/0+$/, "").replace(/\.$/, "");
+
+  function publicationCosts() {
+    const section = node("section", "cost-section pub-cost");
+    section.id = "publication-costs";
+    const h = node("h4", "", "Publication anchor cost · estimates");
+    section.appendChild(h);
+    const intro = node("p", "cost-note", "Estimated cost of one publication anchor and the share per record when one hypothetical anchor commits to a batch of records. Assumes one Base transaction also anchors the whole batch.");
+    section.appendChild(intro);
+
+    const table = node("table", "cost-table pub-cost-table");
+    table.id = "publication-cost-table";
+    const cap = node("caption", "sr-only", "Estimated publication anchor costs");
+    table.appendChild(cap);
+    const headers = ["Publication anchor", "Estimate per anchor", "Per record, 1,000", "Per record, 10,000"];
+    const thead = node("thead");
+    const hr = node("tr");
+    headers.forEach(text => {
+      const th = node("th", "", text);
+      th.scope = "col";
+      hr.appendChild(th);
+    });
+    thead.appendChild(hr);
+    table.appendChild(thead);
+    const tbody = node("tbody");
+
+    const rows = RATES.map(rate => ({
+      id: "btc-" + rate.rate,
+      name: "Bitcoin · " + rate.rate + " sat/vB",
+      cost: pubSize * rate.rate / 1e8 * BTC_USD,
+      refs: ["btc"],
+      digits: 4
+    }));
+    rows.push({ id: "base", name: "Base · median transaction", cost: BASE_MEDIAN, refs: ["base"], digits: 4 });
+
+    for (const row of rows) {
+      const tr = node("tr");
+      tr.dataset.publication = row.id;
+      const th = node("th", "", row.name);
+      th.scope = "row";
+      ref(th, row.refs);
+      tr.appendChild(th);
+      [1, 1000, 10000].forEach((n, i) => {
+        const value = row.cost / n;
+        const td = node("td", "cost-value");
+        td.dataset.label = headers[i + 1];
+        let formatted;
+        if (n === 1) {
+          formatted = row.id === "base" ? "$0.0011" : "$" + value.toFixed(4);
+        } else if (row.id === "base") {
+          formatted = smallMoney(value);
+        } else {
+          formatted = "$" + value.toFixed(7);
+        }
+        td.appendChild(node("strong", "", formatted));
+        tr.appendChild(td);
+      });
+      tbody.appendChild(tr);
+    }
+    table.appendChild(tbody);
+    section.appendChild(table);
+    const note = node("p", "cost-scope", "Base is cheaper per transaction. In batches of 1,000 or 10,000 records, the estimated cost per record is a fraction of a cent on both and rounds to $0.00. The Bitcoin anchor is offered as an optional second anchor for durability, alongside NIC's existing publication, not as a replacement.");
+    note.id = "publication-cost-note";
+    section.appendChild(note);
+    return section;
   }
 
   function rangeCell(plan) {
@@ -368,6 +442,7 @@
 
     const scope = node("p", "cost-scope", "This compares only the escrow and payment portion. Title companies also provide title insurance and legal work, which this does not replace.");
     box.appendChild(scope);
+    box.appendChild(publicationCosts());
 
     const calc = node("details", "cost-details");
     calc.appendChild(node("summary", "", "How these estimates are calculated"));
@@ -383,6 +458,8 @@
       ul.appendChild(node("li", "", name + ": " + p.map(x => x[0] + " × " + x[1] + " vB (" + x[2] + ")").join(" + ") + " = " + totalSize(p).toLocaleString("en-US") + " vB."));
     }
     calc.appendChild(ul);
+    calc.appendChild(Object.assign(node("p", "", "Publication anchor cost: transaction overhead is 10 bytes (version 4, input count 1, output count 1, locktime 4). One P2TR input is 41 bytes. The P2TR change output is 43 bytes (value 8, length 1, script 34). The OP_RETURN output for a 32-byte fingerprint is 43 bytes (value 8, length 1, OP_RETURN 1, push 1, fingerprint 32). These non-witness parts total 137 bytes. The witness is 68 or 69 bytes: SegWit marker and flag 2, item count 1, signature length 1, and a 64-byte signature, or 65 bytes when an explicit sighash byte is included. Weight = 137 × 4 + 68 = 616, or 137 × 4 + 69 = 617. Dividing by 4 and rounding up gives " + pubDefaultSize + " vB or " + pubSize + " vB. The comparison uses about " + pubSize + " vB. The 75-byte note shown in this demo's evidence drawer would make a larger transaction of " + demoPubSize + " vB. Bitcoin cost = " + pubSize + " vB × sat/vB ÷ 100,000,000 × " + money(BTC_USD) + ". Base uses its median transaction cost of $0.0011 for the 30 days to Dec 30, 2026; publishing on Base may cost a different amount. Per-record cost divides one anchor's cost by 1,000 or 10,000. These publication estimates are separate from the settlement costs above."), { id: "publication-cost-calc" }));
+    ref(calc.lastChild, ["btc", "base"]);
     add(calc, "Fee = total vB × sat/vB. The low, typical and high rates (1, 10 and 50 sat/vB) are illustrative scenarios, not live quotes. BTC price: " + money(BTC_USD) + ", fetched " + FETCHED + ".", ["btc"]);
     add(calc, "USDT uses a separate Omni simple send to fund and release each 2-of-3 P2SH escrow, following the multisig design of #1134, plus a separate receipt anchor for each release. Dollar payments use the evidence-anchor size for the signed deal and release instructions, because the draft does not yet define separate formats for those.", ["omni", "spec"]);
     add(calc, "Fiat collection is estimated as one upfront payment for the whole deal. Stripe ACH Direct Debit: 0.8%, capped at $5.00. Stripe domestic cards: 2.9% + $0.30. PayPal Checkout or Venmo: 3.49% + $0.49; PayPal cards: 2.99% + $0.49. Wells Fargo digital wire: $30.00, unless waived.", ["stripe", "paypal", "wells"]);
