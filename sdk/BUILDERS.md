@@ -48,6 +48,34 @@ const proof = prove(record, "coverage_type");
 verify(proof);                       // { valid: true, state: "PASS", ... }
 ```
 
+## Timestamping instead: OpenTimestamps
+
+If a record only needs to prove it existed by a certain Bitcoin
+block — no layer transaction of your own — timestamp its anchor root
+with the public OpenTimestamps calendars. They aggregate many roots
+into one Merkle tree committed by a single Bitcoin transaction.
+Proofs are the standard OpenTimestamps detached format and parse
+with the reference tools (`ots info`), and reference proofs parse
+here.
+
+```js
+import { timestamp, parseTimestamp, upgradeTimestamp, verifyTimestamp }
+  from "@mastercoin/records";
+
+const stamped = await timestamp(a);        // a = anchor(record)
+stamped.proof;                             // detached proof (base64), pending
+await parseTimestamp(stamped.proof);       // who attests, pending or complete
+const done = await upgradeTimestamp(stamped.proof);  // retry later (~1h)
+// Once done.complete is true, verify against the attested block's
+// merkle root, from your own node or a trusted source:
+await verifyTimestamp(done.proof, a.merkleRoot, { blockMerkleRoot });
+```
+
+The calendars never see the root itself — only `sha256(root ||
+nonce)`. Pending proofs, wrong roots, and digest mismatches are
+refused by `verifyTimestamp`. Run it:
+`node sdk/examples/timestamp.mjs`.
+
 ## Schemas
 
 Built-ins: `home_deed`, `homeowners_policy`, `hvac_warranty_escrow` —
@@ -83,7 +111,10 @@ verifies; the coverage-amount question is denied, out of scope.
 - `sdk/examples/quickstart.mjs` — the four verbs end to end.
 - `sdk/examples/signet-quickstart.mjs` — payload + broadcast walkthrough.
 - `sdk/examples/agent-access.mjs` — scoped agent delegation.
-- `sdk/test/smoke.mjs` — the executable spec (`node sdk/test/smoke.mjs`).
+- `sdk/examples/timestamp.mjs` — OpenTimestamps stamp → parse → verify-status.
+- `sdk/test/smoke.mjs` — the executable spec.
+- `sdk/test/ots.mjs` — OpenTimestamps format tests against a
+  reference-client fixture (`node --test sdk/test/*.mjs` runs all).
 
 ## Rules of the road
 
