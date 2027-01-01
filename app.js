@@ -11,21 +11,21 @@
       kind: "home_deed",
       title: "Home Deed & Title",
       subtitle: "412 Oakwood Ave • Parcel OAK-412-8831",
-      pills: ["Clear Title", "AES-256-GCM", "Bitcoin L1 Anchored"],
+      pills: ["Clear title", "Encrypted", "Fingerprint on Bitcoin"],
       icon: "M3 10.5L12 3L21 10.5V20H15V14H9V20H3V10.5Z",
     },
     {
       kind: "homeowners_policy",
       title: "Homeowners Insurance Policy",
       subtitle: "Acme Home Insurance • $850,000 • Active through Dec 2027",
-      pills: ["Insured: True", "$850,000 Coverage", "Zero PDF Leak"],
+      pills: ["Insured", "$850,000 coverage", "PDF stays private"],
       icon: "M12 2L4 5.5V11.5C4 16.8 7.4 21.4 12 22.8C16.6 21.4 20 16.8 20 11.5V5.5L12 2Z",
     },
     {
       kind: "hvac_warranty_escrow",
       title: "HVAC Warranty & Milestone Escrow",
       subtitle: "Premier Home Services • 10-Yr Transferable + $14,500 2-of-3 Escrow",
-      pills: ["10-Yr Warranty", "$14,500 Escrow", "Insured Arbiter"],
+      pills: ["10-year warranty", "$14,500 escrow", "Backed by an arbiter"],
       icon: "M12 3V21M5 8H19M5 16H19",
     },
   ];
@@ -81,6 +81,23 @@
     return n;
   }
 
+  function plainError(e) {
+    const t = String(e || "");
+    if (/mismatch/i.test(t)) return "the proof no longer matches the saved fingerprint";
+    return t.replace(/RFC 9162 /g, "").replace(/Merkle /g, "");
+  }
+
+  function plainReason(e) {
+    const t = String(e || "");
+    let m = t.match(/Out of Scope: '([^']+)'/);
+    if (m) return "'" + m[1] + "' is not one of the two questions this pass allows.";
+    if (/revoked/i.test(t)) return "this pass was revoked.";
+    if (/No active/i.test(t)) return "no pass has been created yet.";
+    if (/expired/i.test(t)) return "this pass has expired.";
+    if (/signature/i.test(t)) return "this pass's signature is not valid.";
+    return t;
+  }
+
   function shortHex(h, n) {
     const s = String(h || "");
     const len = n || 16;
@@ -104,7 +121,7 @@
     state.auditEntries.unshift({ ts, rpc, status, detail, ms: Math.max(0.1, ms || 0.2).toFixed(1) + "ms" });
     if (state.auditEntries.length > 60) state.auditEntries.pop();
 
-    $("audit-count").textContent = state.auditEntries.length + " RPC Calls";
+    $("audit-count").textContent = state.auditEntries.length + (state.auditEntries.length === 1 ? " check" : " checks");
     const list = $("audit-list");
     list.replaceChildren();
     for (const e of state.auditEntries) {
@@ -121,11 +138,11 @@
 
   function updateMetrics() {
     if (state.combinedAnchor) {
-      $("metric-anchor").textContent = "75B Class C • Epoch #" + state.combinedAnchor.epoch_seq;
+      $("metric-anchor").textContent = "75 bytes · Epoch #" + state.combinedAnchor.epoch_seq;
       $("metric-root").textContent = shortHex(state.combinedAnchor.merkle_root_hex, 20);
     }
     const released = state.milestones.filter((m) => m.status === "released").reduce((a, m) => a + m.amount, 0);
-    $("metric-escrow").textContent = "$" + released.toLocaleString() + " / $14,500 Released";
+    $("metric-escrow").textContent = "$" + released.toLocaleString() + " / $14,500 released";
   }
 
   function renderVaultCards() {
@@ -176,7 +193,7 @@
       card.appendChild(h1);
 
       const h2 = el("div", "hash-line");
-      h2.appendChild(el("span", "", "DCAN Root"));
+      h2.appendChild(el("span", "", "Bitcoin fingerprint"));
       h2.appendChild(el("strong", "", rec && rec.anchor ? shortHex(rec.anchor.merkle_root_hex, 22) : "…"));
       card.appendChild(h2);
 
@@ -221,16 +238,16 @@
     if (failed) {
       panel.className = "panel highlight-crimson";
       badge.className = "pill crimson";
-      badge.textContent = "TAMPER DETECTED";
+      badge.textContent = "Tampering detected";
       banner.className = "verdict-banner fail";
-      banner.textContent = "VERIFICATION FAILED — " + failed.verdict.error + " (1 byte flipped in proof bundle)";
+      banner.textContent = "Check failed: " + plainError(failed.verdict.error) + ". One byte of the proof was changed.";
       logAudit(rpcName, "TAMPER", failed.verdict.error, elapsedMs);
     } else {
       panel.className = "panel highlight-emerald";
       badge.className = "pill emerald";
-      badge.textContent = "VERIFIED • PASS";
+      badge.textContent = "Verified";
       banner.className = "verdict-banner pass";
-      banner.textContent = "VERIFIED — RFC 9162 Merkle proofs match Bitcoin L1 DCAN v1 root (" + shortHex(results[0].verdict.root_hex, 16) + "). Full PDF never left this browser.";
+      banner.textContent = "Verified. The insurance facts match the fingerprint saved for this home (" + shortHex(results[0].verdict.root_hex, 16) + "). The policy PDF never left this browser.";
       logAudit(rpcName, "PASS", "4 selective claims verified against root " + shortHex(results[0].verdict.root_hex, 16), elapsedMs);
     }
 
@@ -240,7 +257,7 @@
       const val = r.verdict.valid ? r.bundle.disclosed.value : r.bundle.disclosed.value + " [MISMATCH]";
       return [k, val, cls];
     });
-    claimRows.push(["policy_number", "REDACTED (AES-256-GCM)", ""]);
+    claimRows.push(["policy_number", "Hidden (encrypted)", ""]);
     setKvList("proof-claims", claimRows);
 
     const enc = state.records.homeowners_policy.encrypted;
@@ -350,7 +367,7 @@
     renderMilestones();
     $("anchor-verdict").className = "verdict-banner pass";
     $("anchor-verdict").textContent =
-      "MILESTONE " + id + " RELEASED ($" + m.amount.toLocaleString() + ") — 2-of-3 ECDSA P-256 attestation signed (" + shortHex(signed.sigHex, 16) + ").";
+      "Milestone " + id + " released ($" + m.amount.toLocaleString() + "). The homeowner signed the release (" + shortHex(signed.sigHex, 16) + ").";
     logAudit("escrow.release_milestone", "PASS", "Milestone " + id + " ($" + m.amount + ") sig=" + shortHex(signed.sigHex, 16), performance.now() - t0);
   }
 
@@ -367,13 +384,13 @@
       panel.className = "panel highlight-amber";
       banner.className = "verdict-banner pass";
       banner.textContent =
-        "ANCHOR VERIFIED — 75-byte Bitcoin Class C OP_RETURN valid (DCAN v1, root " + shortHex(verdict.root_hex, 16) + ", 10-year transferable HVAC warranty + $14,500 escrow).";
+        "Warranty record checks out. Its fingerprint (" + shortHex(verdict.root_hex, 16) + ") matches the 75-byte note: 10-year transferable HVAC warranty and $14,500 escrow.";
       renderByteMap(rec.anchor.op_return_hex);
-      logAudit("verify_anchor", "PASS", "75B Class C OP_RETURN verified root=" + shortHex(verdict.root_hex, 16), performance.now() - t0);
+      logAudit("verify_anchor", "PASS", "75-byte note checked, fingerprint " + shortHex(verdict.root_hex, 16), performance.now() - t0);
     } else {
       panel.className = "panel highlight-crimson";
       banner.className = "verdict-banner fail";
-      banner.textContent = "ANCHOR INVALID — " + verdict.error;
+      banner.textContent = "Warranty record does not match: " + verdict.error;
       logAudit("verify_anchor", "TAMPER", verdict.error, performance.now() - t0);
     }
     if (scroll) {
@@ -395,7 +412,7 @@
     $("panel-anchor").className = "panel highlight-amber";
     $("anchor-verdict").className = "verdict-banner pass";
     $("anchor-verdict").textContent =
-      "ALL 3 RECORDS RE-ANCHORED — Combined Vault Merkle Root committed in 75B Bitcoin Class C OP_RETURN (Epoch #" + state.epochSeq + ").";
+      "Fingerprint refreshed. All 3 records are covered by one new 75-byte note (Epoch #" + state.epochSeq + "), built in this browser.";
     logAudit("anchor_record", "PASS", "epoch=" + state.epochSeq + " combined_root=" + shortHex(state.combinedAnchor.merkle_root_hex, 16), performance.now() - t0);
   }
 
@@ -504,13 +521,13 @@
       vaultRootHex: state.combinedAnchor.merkle_root_hex,
     });
     $("agent-token-pill").className = "pill emerald";
-    $("agent-token-pill").textContent = "Active (15m TTL)";
+    $("agent-token-pill").textContent = "Active (15 min)";
     $("agent-token-id").textContent = state.agentToken.payload.token_id;
     $("agent-token-sig").textContent = shortHex(state.agentToken.signatureHex, 24);
     $("agent-query-pill").className = "pill emerald";
     $("agent-query-pill").textContent = "Token Ready";
     $("agent-verdict").className = "verdict-banner pass";
-    $("agent-verdict").textContent = "MINTED — Scoped ECDSA P-256 capability token " + state.agentToken.payload.token_id + " ready for AI queries.";
+    $("agent-verdict").textContent = "Pass created: " + state.agentToken.payload.token_id + ". It answers only the two allowed questions, for 15 minutes.";
     setKvList("agent-query-details", []);
     logAudit("grant_agent_read", "PASS", "token=" + state.agentToken.payload.token_id + " ttl=15m", performance.now() - t0);
   }
@@ -539,7 +556,7 @@
       pill.className = "pill emerald";
       pill.textContent = "VERIFIED";
       banner.className = "verdict-banner pass";
-      banner.textContent = "VERIFIED — AI query for '" + field + "' returned '" + res.value + "' with RFC 9162 proof.";
+      banner.textContent = "Answered: '" + field + "' is '" + res.value + "', with a proof that matches the records fingerprint.";
       setKvList("agent-query-details", [
         ["queried_field", field, ""],
         ["decision", "ALLOWED • VERIFIED", "emerald"],
@@ -551,7 +568,7 @@
       pill.className = "pill crimson";
       pill.textContent = res.state === "REVOKED" ? "REVOKED" : "ACCESS DENIED";
       banner.className = "verdict-banner fail";
-      banner.textContent = (res.state === "REVOKED" ? "REVOKED — " : "ACCESS DENIED — ") + res.reason;
+      banner.textContent = (res.state === "REVOKED" ? "Refused: " : "Refused: ") + plainReason(res.reason);
       setKvList("agent-query-details", [
         ["queried_field", field, ""],
         ["decision", res.state === "REVOKED" ? "REVOKED (FAIL-CLOSED)" : "ACCESS DENIED (Out of Scope)", "crimson"],
@@ -571,7 +588,7 @@
     $("agent-query-pill").className = "pill crimson";
     $("agent-query-pill").textContent = "REVOKED";
     $("agent-verdict").className = "verdict-banner fail";
-    $("agent-verdict").textContent = "TOKEN REVOKED — " + id + " invalidated immediately. All AI queries will now fail closed.";
+    $("agent-verdict").textContent = "Pass revoked: " + id + " no longer works. Every question asked with it is refused.";
     logAudit("revoke_agent_token", "REVOKED", "token=" + id + " added to revocation set", performance.now() - t0);
   }
 
@@ -592,7 +609,7 @@
     $("perk-status-pill").className = "pill";
     $("perk-status-pill").textContent = "Unredeemed";
     $("perk-verdict").className = "verdict-banner idle";
-    $("perk-verdict").textContent = "Issuer ECDSA P-256 pass ready. Click 'Redeem Perk' to verify signature and spend the single-use nullifier.";
+    $("perk-verdict").textContent = "Voucher ready. Click 'Redeem voucher' to check the issuer's signature and use it up.";
     setKvList("perk-details", []);
     logAudit("issue_loyalty_pass", "PASS", "pass=" + state.loyaltyPass.payload.pass_id + " issuer=Premier Home Services", performance.now() - t0);
   }
@@ -612,7 +629,7 @@
       pill.className = "pill emerald";
       pill.textContent = "REDEEMED";
       banner.className = "verdict-banner pass";
-      banner.textContent = "PERK REDEEMED — Issuer ECDSA P-256 signature verified and nullifier recorded (0 remaining). Click again to test replay block.";
+      banner.textContent = "Voucher redeemed. The issuer's signature checked out and the voucher is used up. Click again to see a repeat refused.";
       setKvList("perk-details", [
         ["decision", "REDEEMED (PASS)", "emerald"],
         ["remaining", "0 of 1", ""],
@@ -624,7 +641,7 @@
       pill.className = "pill crimson";
       pill.textContent = "REPLAY BLOCKED";
       banner.className = "verdict-banner fail";
-      banner.textContent = "REPLAY BLOCKED (Already Redeemed) — " + res.reason;
+      banner.textContent = "Refused: this voucher was already redeemed, and a voucher works only once.";
       setKvList("perk-details", [
         ["decision", "REPLAY BLOCKED", "crimson"],
         ["reason", "Already Redeemed — Single-use nullifier spent", "crimson"],
@@ -661,7 +678,7 @@
     renderMilestones();
     renderByteMap(state.records.hvac_warranty_escrow.anchor.op_return_hex);
     updateMetrics();
-    logAudit("vault.preload", "PASS", "3 records encrypted (AES-256-GCM) & anchored (75B DCAN v1)", performance.now() - t0);
+    logAudit("vault.preload", "PASS", "3 records encrypted and fingerprinted (75-byte note)", performance.now() - t0);
 
     // Pre-populate initial insurance ciphertext & loyalty pass so UI looks rich on load
     const enc = state.records.homeowners_policy.encrypted;
@@ -673,7 +690,7 @@
       ["insured", "Pending proof…", ""],
       ["coverage", "Pending proof…", ""],
       ["active_through", "Pending proof…", ""],
-      ["policy_number", "REDACTED (AES-256-GCM)", ""],
+      ["policy_number", "Hidden (encrypted)", ""],
     ]);
 
     await runIssueLoyaltyPass();
