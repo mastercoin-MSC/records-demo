@@ -88,7 +88,9 @@
     escrow: { text: "Escrow.com fees and calculator", url: "https://www.escrow.com/fee-calculator" },
     title: { text: "Chicago Title California residential escrow rate schedule (July 25, 2025)", url: "https://chicagotitlelibrary.com/getmedia/955e9f26-9663-4a1b-944a-7d038259b21d/CA-Escrow-Rate-Schedule-July-2025-Zone-7A-(2).pdf" },
     disputes: { text: "Stripe dispute timing", url: "https://docs.stripe.com/disputes/how-disputes-work" },
-    base: { text: "Castle Labs L2 economics, using growthepie data for the 30 days to Dec 30, 2026", url: "https://castlelabs.io/research/l2-economics" }
+    base: { text: "Castle Labs L2 economics, using growthepie data for the 30 days to Dec 30, 2026", url: "https://castlelabs.io/research/l2-economics" },
+    ots: { text: "OpenTimestamps", url: "https://opentimestamps.org/" },
+    core: { text: "Bitcoin Core 30.0 release notes (minimum relay fee)", url: "https://github.com/bitcoin/bitcoin/blob/v30.0/doc/release-notes/release-notes-30.0.md" }
   };
   const sourceKeys = Object.keys(sources);
 
@@ -233,6 +235,8 @@
   const pubDefaultSize = size([anchorInput], [P2TR, plainCommitment]);
   const pubSize = size([{ scriptSig: 0, witness: [65] }], [P2TR, plainCommitment]);
   const demoPubSize = size([anchorInput], [P2TR, 75]);
+  // Difference between an existing deal release and the same release with one more OP_RETURN.
+  const rideExtra = size([taprootInput], [P2TR, RECEIPT, plainCommitment]) - size([taprootInput], [P2TR, RECEIPT]);
   const smallMoney = n => "$" + n.toFixed(10).replace(/0+$/, "").replace(/\.$/, "");
 
   function publicationCosts() {
@@ -240,8 +244,9 @@
     section.id = "publication-costs";
     const h = node("h4", "", "Publication anchor cost · estimates");
     section.appendChild(h);
-    const intro = node("p", "cost-note", "Estimated cost of one publication anchor and the share per record when one hypothetical anchor commits to a batch of records. Assumes one Base transaction also anchors the whole batch.");
+    const intro = node("p", "pub-lead", "Estimated cost to you per anchor: $0 with aggregated OpenTimestamps, or $0 extra when the commitment rides along in a deal spend. A separate standalone Bitcoin transaction has its own miner fee.");
     section.appendChild(intro);
+    section.appendChild(node("p", "cost-note", "These zero-cost options are proposed and are not running in this demo. The per-record columns assume one anchor commits to a hypothetical batch; the same assumption is used for Base."));
 
     const table = node("table", "cost-table pub-cost-table");
     table.id = "publication-cost-table";
@@ -259,14 +264,30 @@
     table.appendChild(thead);
     const tbody = node("tbody");
 
-    const rows = RATES.map(rate => ({
-      id: "btc-" + rate.rate,
-      name: "Bitcoin · " + rate.rate + " sat/vB",
-      cost: pubSize * rate.rate / 1e8 * BTC_USD,
-      refs: ["btc"],
-      digits: 4
+    const usd = (v, rate) => v * rate / 1e8 * BTC_USD;
+    const rows = [
+      {
+        id: "ots", name: "1. OpenTimestamps (aggregated)", cost: 0, refs: ["ots", "spec"],
+        desc: "$0 to the user. A calendar combines many fingerprints. The proof verifies against Bitcoin alone and is final once the calendar's transaction confirms, typically within hours."
+      },
+      {
+        id: "ride", name: "2. Ride-along in a deal spend", cost: 0, extra: true, refs: ["spec"],
+        desc: "$0 extra when a deal spend is already being broadcast, using its receipt commitment or a tweak to the recipient's key. A tweaked commitment can be found only by parties holding the tweak data."
+      },
+      {
+        id: "ride-extra", name: "Ride-along, extra output", extra: true, refs: ["btc", "spec"],
+        desc: "Adds a " + rideExtra + " vB OP_RETURN output to that deal spend. Shown at 1 sat/vB.",
+        cost: usd(rideExtra, 1)
+      }
+    ];
+    [0.1, 1, 10, 50].forEach(rate => rows.push({
+      id: "btc-" + rate,
+      name: (rate === 0.1 ? "3. Standalone low-fee anchor · " : "Standalone Bitcoin · ") + rate + " sat/vB",
+      cost: usd(pubSize, rate),
+      refs: rate === 0.1 ? ["btc", "core"] : ["btc"],
+      desc: rate === 0.1 ? "Bitcoin Core's default minimum relay fee since 30.0. For when timing is not urgent; a low fee does not guarantee when it confirms." : ""
     }));
-    rows.push({ id: "base", name: "Base · median transaction", cost: BASE_MEDIAN, refs: ["base"], digits: 4 });
+    rows.push({ id: "base", name: "Base · median transaction", cost: BASE_MEDIAN, refs: ["base"], desc: "" });
 
     for (const row of rows) {
       const tr = node("tr");
@@ -274,14 +295,19 @@
       const th = node("th", "", row.name);
       th.scope = "row";
       ref(th, row.refs);
+      if (row.desc) th.appendChild(node("span", "cost-desc", row.desc));
       tr.appendChild(th);
       [1, 1000, 10000].forEach((n, i) => {
         const value = row.cost / n;
         const td = node("td", "cost-value");
         td.dataset.label = headers[i + 1];
         let formatted;
-        if (n === 1) {
+        if (value === 0) {
+          formatted = "$0" + (row.extra ? " extra" : "");
+        } else if (n === 1) {
           formatted = row.id === "base" ? "$0.0011" : "$" + value.toFixed(4);
+        } else if (row.id === "btc-0.1" || row.id === "ride-extra") {
+          formatted = "$" + value.toFixed(9);
         } else if (row.id === "base") {
           formatted = smallMoney(value);
         } else {
@@ -294,7 +320,7 @@
     }
     table.appendChild(tbody);
     section.appendChild(table);
-    const note = node("p", "cost-scope", "Base is cheaper per transaction. In batches of 1,000 or 10,000 records, the estimated cost per record is a fraction of a cent on both and rounds to $0.00. The Bitcoin anchor is offered as an optional second anchor for durability, alongside NIC's existing publication, not as a replacement.");
+    const note = node("p", "cost-scope", "Base is still cheaper than a standalone Bitcoin anchor at every fee rate shown. In batches of 1,000 or 10,000 records, the estimated cost per record rounds to $0.00 on both. The Bitcoin anchor is offered as an optional second anchor for durability, alongside NIC's existing publication, not as a replacement.");
     note.id = "publication-cost-note";
     section.appendChild(note);
     return section;
@@ -460,6 +486,10 @@
     calc.appendChild(ul);
     calc.appendChild(Object.assign(node("p", "", "Publication anchor cost: transaction overhead is 10 bytes (version 4, input count 1, output count 1, locktime 4). One P2TR input is 41 bytes. The P2TR change output is 43 bytes (value 8, length 1, script 34). The OP_RETURN output for a 32-byte fingerprint is 43 bytes (value 8, length 1, OP_RETURN 1, push 1, fingerprint 32). These non-witness parts total 137 bytes. The witness is 68 or 69 bytes: SegWit marker and flag 2, item count 1, signature length 1, and a 64-byte signature, or 65 bytes when an explicit sighash byte is included. Weight = 137 × 4 + 68 = 616, or 137 × 4 + 69 = 617. Dividing by 4 and rounding up gives " + pubDefaultSize + " vB or " + pubSize + " vB. The comparison uses about " + pubSize + " vB. The 75-byte note shown in this demo's evidence drawer would make a larger transaction of " + demoPubSize + " vB. Bitcoin cost = " + pubSize + " vB × sat/vB ÷ 100,000,000 × " + money(BTC_USD) + ". Base uses its median transaction cost of $0.0011 for the 30 days to Dec 30, 2026; publishing on Base may cost a different amount. Per-record cost divides one anchor's cost by 1,000 or 10,000. These publication estimates are separate from the settlement costs above."), { id: "publication-cost-calc" }));
     ref(calc.lastChild, ["btc", "base"]);
+    const rideCalc = add(calc, "Ride-along anchor: putting the commitment in an existing receipt or tweaking the recipient's key adds 0 vB. A separate OP_RETURN output for a 32-byte fingerprint is 8 (value) + 1 (output length) + 1 (OP_RETURN) + 1 (push) + 32 (fingerprint) = 43 bytes. It is not witness data, so the deal release grows from " + S.btcRelease + " vB to " + (S.btcRelease + rideExtra) + " vB, an added " + rideExtra + " vB. Extra cost = " + rideExtra + " vB × sat/vB ÷ 100,000,000 × " + money(BTC_USD) + ": " +
+      [0.1, 1, 10, 50].map(rate => "$" + (rideExtra * rate / 1e8 * BTC_USD).toFixed(4) + " at " + rate + " sat/vB").join(", ") +
+      ". These amounts exclude the fee for the deal spend itself, which would be sent anyway. Standalone low-fee anchor: " + pubSize + " vB × 0.1 sat/vB = " + (pubSize * 0.1) + " sats. Bitcoin Core 30.0 lowered the default minimum relay fee to 0.1 sat/vB; nodes can use their own setting.", ["btc", "core", "spec"]);
+    rideCalc.id = "publication-ride-calc";
     add(calc, "Fee = total vB × sat/vB. The low, typical and high rates (1, 10 and 50 sat/vB) are illustrative scenarios, not live quotes. BTC price: " + money(BTC_USD) + ", fetched " + FETCHED + ".", ["btc"]);
     add(calc, "USDT uses a separate Omni simple send to fund and release each 2-of-3 P2SH escrow, following the multisig design of #1134, plus a separate receipt anchor for each release. Dollar payments use the evidence-anchor size for the signed deal and release instructions, because the draft does not yet define separate formats for those.", ["omni", "spec"]);
     add(calc, "Fiat collection is estimated as one upfront payment for the whole deal. Stripe ACH Direct Debit: 0.8%, capped at $5.00. Stripe domestic cards: 2.9% + $0.30. PayPal Checkout or Venmo: 3.49% + $0.49; PayPal cards: 2.99% + $0.49. Wells Fargo digital wire: $30.00, unless waived.", ["stripe", "paypal", "wells"]);
@@ -516,6 +546,9 @@
       render();
     },
     render,
+    publicationAnswer: () => "The proposed default anchoring cost to you is $0. OpenTimestamps combines many fingerprints into a Bitcoin transaction at no cost to the user; the proof verifies against Bitcoin alone, typically within hours. If a deal spend is already being sent, adding the commitment to its receipt or to a key tweak costs $0 extra. An extra " + rideExtra + " vB output instead adds an estimated $" + (rideExtra / 1e8 * BTC_USD).toFixed(4) + " at 1 sat/vB. A standalone " + pubSize + " vB Bitcoin anchor is estimated at " +
+      [0.1, 1, 10, 50].map(rate => "$" + (pubSize * rate / 1e8 * BTC_USD).toFixed(4) + " at " + rate).join(", ") +
+      " sat/vB. Base's median transaction is $0.0011, so Base is still cheaper than a standalone Bitcoin anchor. These proposed options are not running in this demo; its anchors are built locally and not broadcast.",
     sizes: S
   };
 })();

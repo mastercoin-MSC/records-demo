@@ -355,6 +355,17 @@
     if (has(/\b(ssn|social security|master key|vault key|private key)\b/)) {
       return { type: "private", text: "That private information is not disclosed in any view. The " + roleNames[rl] + " view can only check selected facts.", cites: ["deed"] };
     }
+    if (has(/\b(anchors?|anchoring|anchored|opentimestamps|open timestamps|timestamps?|timestamping)\b/) &&
+        has(/\b(cost|costs|costly|how much|fees?|price|prices|expensive|cheaper|cheap|free|pay)\b/) &&
+        globalThis.HomePayments) {
+      return {
+        type: "anchor-cost",
+        text: globalThis.HomePayments.publicationAnswer(),
+        cites: ["deed"],
+        anchorCost: true
+      };
+    }
+
     if (has(/\b(opportunit\w*|new listing|listings?|one story|single story|second quote|another quote|conditional release)\b/)) {
       const o = globalThis.HomeOpportunity;
       if (!o) return null;
@@ -507,6 +518,15 @@
           b.addEventListener("click", () => openRecord(id));
           cites.appendChild(b);
         });
+        if (a.anchorCost) {
+          const b = node("button", "cite", "Open publication cost comparison →");
+          b.type = "button";
+          b.addEventListener("click", () => {
+            showPage("opportunity");
+            $("publication-costs").scrollIntoView({ block: "start" });
+          });
+          cites.appendChild(b);
+        }
         if (a.opp) {
           const b = node("button", "cite", "Open Opportunity →");
           b.type = "button";
