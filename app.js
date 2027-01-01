@@ -193,7 +193,7 @@
       card.appendChild(h1);
 
       const h2 = el("div", "hash-line");
-      h2.appendChild(el("span", "", "Bitcoin fingerprint"));
+      h2.appendChild(el("span", "", "Bitcoin anchor"));
       h2.appendChild(el("strong", "", rec && rec.anchor ? shortHex(rec.anchor.merkle_root_hex, 22) : "…"));
       card.appendChild(h2);
 
