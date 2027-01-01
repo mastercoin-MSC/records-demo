@@ -119,4 +119,40 @@ export function verify(proof) {
   return V.verifyProofBundle(proof);
 }
 
+/* --- Scoped agent access -------------------------------------------------
+ * The owner can mint a signed capability token that lets an AI agent
+ * answer questions about named fields only, for a limited time. Queries
+ * outside the token's field list are denied; revoked and expired tokens
+ * fail closed. Every allowed answer carries its selective proof.
+ */
+
+/** Create an owner signing identity (ECDSA P-256, generated locally). */
+export async function createIdentity() {
+  return V.generateSigningIdentity();
+}
+
+/**
+ * Delegate: mint a capability token for an agent, scoped to `fields`
+ * (dotted names like "homeowners_policy.active_through"), bound to an
+ * anchor's Merkle root, expiring after `ttlMinutes`.
+ */
+export async function delegateAccess({ signer, anchor, fields, ttlMinutes = 15 }) {
+  return V.mintAgentToken({
+    allowedFields: fields,
+    ttlMinutes,
+    signer,
+    vaultRootHex: anchor.merkleRoot,
+  });
+}
+
+/**
+ * Query as an agent. `resolve(field)` must return
+ * { value, rootHex, proofState } for an allowed field — build it from
+ * prove()/verify(). Out-of-scope, expired, revoked, or tampered tokens
+ * return { ok: false, state, reason }.
+ */
+export async function agentQuery({ token, field, revoked = new Set(), resolve }) {
+  return V.evaluateAgentQuery({ token, field, revokedSet: revoked, resolveField: resolve });
+}
+
 export const core = V;
