@@ -1,0 +1,4 @@
+# The recorder's Signet test wallet (worthless test coins only).
+.wallet.json
+# Receipts are per-user records; keep them out of the repo by default.
+*.receipt.json
