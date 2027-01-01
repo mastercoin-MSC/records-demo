@@ -484,3 +484,6 @@ a.text-link { color: var(--accent); text-decoration: underline; text-underline-o
   .cost-table.pub-cost-table tbody td:last-child { padding-bottom: 8px; }
   .cost-table.pub-cost-table tbody td::before { margin: 0; }
 }
+
+.opportunity .pub-lead { color: var(--text); font-size: 14px; }
+.pub-cost-table .cost-desc { font-weight: 400; line-height: 1.4; }
