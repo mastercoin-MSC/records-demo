@@ -1,4 +1,4 @@
-/* Mastercoin Record Vault interactive fintech UI. Depends on vault.js. Zero external requests. */
+/* Home records UI. Depends on vault.js. Zero external requests. */
 (function () {
   "use strict";
 
@@ -719,6 +719,31 @@
     $("btn-redeem-perk").addEventListener("click", runRedeemPerk);
     $("btn-reset-perk").addEventListener("click", runIssueLoyaltyPass);
   }
+
+  /* Read-only access to selected facts and their proofs for the home-file view. */
+  globalThis.HomeProofs = {
+    ready: function () { return !!state.combinedAnchor; },
+    check: function (kind, fields) {
+      const rec = state.records[kind];
+      if (!rec) return null;
+      return fields.map(function (field) {
+        let bundle = V.exportSelectiveProof(rec, field);
+        if (kind === "homeowners_policy" && state.isTampered && state.tamperedProofs) {
+          const t = state.tamperedProofs.find(function (b) { return b.disclosed.name === field; });
+          if (t) bundle = t;
+        }
+        const verdict = V.verifyProofBundle(bundle);
+        return {
+          field: field,
+          value: verdict.valid ? bundle.disclosed.value : null,
+          valid: verdict.valid,
+          root: verdict.root_hex,
+          anchor: rec.anchor.op_return_hex
+        };
+      });
+    },
+    insuranceTampered: function () { return !!state.isTampered; }
+  };
 
   init().catch((err) => {
     console.error("Vault init error:", err);
