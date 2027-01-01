@@ -155,4 +155,45 @@ export async function agentQuery({ token, field, revoked = new Set(), resolve })
   return V.evaluateAgentQuery({ token, field, revokedSet: revoked, resolveField: resolve });
 }
 
+// ---------- OpenTimestamps anchor mode ----------
+//
+// A second way to anchor: instead of (or alongside) a Class C
+// transaction of your own, submit an anchor root to the public
+// OpenTimestamps calendars. They aggregate many roots into one
+// Merkle tree committed by a single Bitcoin transaction, so the
+// per-record cost is effectively zero. The proof says "this root
+// existed by this Bitcoin block" — an existence proof, not a
+// Mastercoin-layer transaction. See src/ots.js.
+
+import { createOts } from "./ots.js";
+
+const ots = createOts({ sha256Hex: (data) => V.sha256Hex(data) });
+
+/** Timestamp an anchor (or batch) merkle root with the public
+ *  OpenTimestamps calendars. Accepts the object returned by anchor()
+ *  or a bare root hex. Proof starts pending; see upgradeTimestamp. */
+export async function timestamp(anchorOrRoot, opts) {
+  const rootHex =
+    typeof anchorOrRoot === "string"
+      ? anchorOrRoot
+      : anchorOrRoot.merkleRoot || anchorOrRoot.root;
+  return ots.timestampRoot(rootHex, opts);
+}
+
+/** Summarize an OpenTimestamps proof: pending vs Bitcoin-attested. */
+export async function parseTimestamp(proof) {
+  return ots.parseTimestamp(proof);
+}
+
+/** Ask the calendars to complete a pending proof. */
+export async function upgradeTimestamp(proof, opts) {
+  return ots.upgradeTimestamp(proof, opts);
+}
+
+/** Verify a completed proof against the attested block's merkle
+ *  root (from your own node or a trusted source). */
+export async function verifyTimestamp(proof, rootHex, opts) {
+  return ots.verifyTimestamp(proof, rootHex, opts);
+}
+
 export const core = V;
