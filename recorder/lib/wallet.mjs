@@ -44,7 +44,11 @@ This recording wallet is empty. It needs a little Signet bitcoin
 Get free Signet coins from any Signet faucet, for example:
   https://mempool.space/signet   (faucet link on the page)
   https://signetfaucet.com
-  https://alt.signetfaucet.com
+  https://alt.signetfaucet.com   (mirror of the same faucet and the
+                                  same Signet — use it when the
+                                  primary is drained or down)
 
-Send a small amount to the address above, wait for it to arrive
-(a minute or two), then run the record command again.`;
+The web faucets have captchas, so this step needs a human at a
+browser (about a minute). Send a small amount to the address above,
+wait for the next Signet block (about ten minutes), then run the
+record command again.`;

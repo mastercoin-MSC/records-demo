@@ -57,13 +57,25 @@ the tiny network fee (about 200 sats per recording). Run
 `node recorder/status.mjs` to see the address, then get free coins
 from any Signet faucet:
 
-- https://mempool.space/signet (faucet link on the page)
-- https://signetfaucet.com
-- https://alt.signetfaucet.com
+- https://mempool.space/signet (faucet link on the page; needs a
+  mempool.space account)
+- https://signetfaucet.com — the canonical faucet; dispenses
+  0.00001–0.01 sBTC per request
+- https://alt.signetfaucet.com — a mirror of the same faucet, useful
+  when the primary is drained, down, or rate-limiting you. "Alt" is
+  the faucet, not a different network: the coins land on the same
+  public Signet as everything else here. Further mirrors of the same
+  faucet: https://signetfaucet.bublina.eu.org and
+  https://signet25.bublina.eu.org
 
-Send a small amount to the wallet address, wait a minute or two, and
-record away. If you try to record with an empty wallet, the tool stops
-and tells you exactly this — it never fails with a cryptic error.
+The web faucets have captchas, so this step needs a human at a
+browser — it takes about a minute. (Automated requests get refused;
+that is the captcha doing its job.) Send a small amount to the wallet
+address, wait for the next Signet block (about ten minutes), and
+record away. You can watch the coins land on the address page:
+https://mempool.space/signet/address/<your-wallet-address>. If you
+try to record with an empty wallet, the tool stops and tells you
+exactly this — it never fails with a cryptic error.
 
 ## How it works (one paragraph)
 
