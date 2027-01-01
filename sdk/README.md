@@ -56,6 +56,35 @@ verify(proof).valid;                            // true
 - `verify(proof)` — check a proof against its anchor. Tampered
   disclosures fail closed.
 
+## Timestamping: the OpenTimestamps anchor mode
+
+A second way to anchor, when a record needs an existence proof rather
+than a Mastercoin-layer transaction: submit the anchor root to the
+public OpenTimestamps calendars. The calendars aggregate many roots
+into one Merkle tree committed by a single Bitcoin transaction, so no
+transaction of your own is needed. Proofs use the standard
+OpenTimestamps detached format — they parse with the reference tools
+(`ots info`) and vice versa.
+
+- `timestamp(anchorOrRoot)` — submit a root from `anchor()` /
+  `anchorBatch()` (or a bare root hex) to the calendars. Returns a
+  detached proof (base64). The calendars only ever see
+  `sha256(root || nonce)`, never the root itself. The proof starts
+  out *pending*.
+- `parseTimestamp(proof)` — summarize a proof: which attestations it
+  carries, pending vs Bitcoin-attested.
+- `upgradeTimestamp(proof)` — ask the calendars to complete pending
+  attestations once their aggregation is anchored in a block
+  (typically within the hour). Run it later; keep the newest proof.
+- `verifyTimestamp(proof, root, { blockMerkleRoot })` — verify a
+  completed proof. The caller supplies the merkle root of the
+  attested block's header from their own node or a trusted source —
+  the same external input the reference tools require. Pending
+  proofs, wrong roots, and digest mismatches are refused.
+
+Run it: `node sdk/examples/timestamp.mjs` (needs network access to
+the calendars).
+
 Access is the owner's: records are encrypted under the owner's
 passphrase, proofs disclose field by field, and grants are the owner's
 to give, delegate, and revoke. Backup is the owner's choice too — an
@@ -72,10 +101,11 @@ Merkle proofs, AES-256-GCM record encryption, ECDSA P-256 signing.
 the quickstart runs zero-config — always pass your own `passphrase`
 for real records.
 
-Run the smoke test:
+Run the test suite (smoke test plus the OpenTimestamps tests —
+fixture parsing, synthetic attestation verification, tamper refusal):
 
 ```sh
-node sdk/test/smoke.mjs
+node --test sdk/test/*.mjs
 ```
 
 ## Package layout
