@@ -2,398 +2,465 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Mastercoin Record Vault — Bitcoin L1 Encrypted Home Vault</title>
-  <meta name="description" content="Client-side AES-256-GCM homeowner record vault with RFC 9162 selective disclosure proofs, non-custodial milestone escrow, and 75-byte Bitcoin L1 DCAN v1 anchors." />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="color-scheme" content="dark" />
+  <meta name="theme-color" content="#050506" />
+  <title>Home records · 412 Oakwood Ave · Mastercoin Record Vault</title>
+  <meta name="description" content="A plain view of one home's records: the deed, insurance, HVAC warranty and installation, and the open HVAC work. Proofs and technical details sit behind View evidence." />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3E%3Crect width='24' height='24' rx='5' fill='%230B0F17'/%3E%3Cpath d='M12 2L20 6.5V17.5L12 22L4 17.5V6.5L12 2Z' stroke='%23F59E0B' stroke-width='1.8'/%3E%3Cpath d='M8.5 15.5V8.5L12 12L15.5 8.5V15.5' stroke='%2310B981' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
   <script>
     if (location.protocol === 'http:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
       location.replace('https://' + location.host + location.pathname + location.search + location.hash);
     }
   </script>
-  <link rel="stylesheet" href="./styles.css?v=20261228v2" />
+  <link rel="stylesheet" href="./styles.css?v=20261231nic22" />
 </head>
-<body>
-  <header class="topbar">
-    <div class="topbar-inner">
-      <div class="brand">
-        <div class="brand-mark" aria-hidden="true">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-            <path d="M12 2L20 6.5V17.5L12 22L4 17.5V6.5L12 2Z" stroke="#F59E0B" stroke-width="1.8" />
-            <path d="M8.5 15.5V8.5L12 12L15.5 8.5V15.5" stroke="#10B981" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" />
-          </svg>
-        </div>
-        <div>
-          <div class="brand-title">Mastercoin Record Vault</div>
-          <div class="brand-sub">mastercoin-record-vault/v1 • 412 Oakwood Ave</div>
-        </div>
-      </div>
-
-      <div class="topbar-pills">
-        <span class="status-pill">
-          <span class="pulse-dot" aria-hidden="true"></span>
-          100% Client-Side • Zero Server • Bitcoin L1 DCAN v1
-        </span>
-        <span class="demo-badge">Synthetic Demo Data</span>
-      </div>
-    </div>
+<body data-role="resident">
+  <header class="masthead">
+    <a class="brand" href="./" aria-label="Mastercoin home records">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M12 2L20 6.5V17.5L12 22L4 17.5V6.5L12 2Z" stroke="#F59E0B" stroke-width="1.8" />
+        <path d="M8.5 15.5V8.5L12 12L15.5 8.5V15.5" stroke="#10B981" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+      <span>Mastercoin</span>
+    </a>
+    <span class="site-title">Home records</span>
+    <nav class="mast-nav" aria-label="About this demo">
+      <span class="demo-badge">Sample data</span>
+      <button class="nav-link" id="btn-how" type="button" aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5a9.5 9.5 0 1 0 0 19 9.5 9.5 0 1 0 0-19ZM9.2 9a2.84 2.84 0 0 1 2.9-2.2c1.8 0 2.9 1 2.9 2.5 0 2.3-3 2.3-3 4.3m0 3.3v.3"/></svg>
+        <span>How it works</span>
+      </button>
+    </nav>
   </header>
 
-  <main class="container">
-    <!-- Above-the-Fold Executive Hero -->
-    <section class="hero" aria-label="Executive Hero">
-      <div class="hero-content">
-        <div class="eyebrow">Bitcoin L1 DCAN v1 • WebCrypto AES-256-GCM • RFC 9162 Selective Proofs</div>
-        <h1>Your Home's Records, Warranties &amp; Escrow — Anchored to Bitcoin.</h1>
-        <p class="hero-sub">
-          Encrypt deeds, insurance policies, and contractor warranties locally in your browser. Prove facts without leaking PDFs and settle non-custodial milestones against a 75-byte Bitcoin Class C <code>OP_RETURN</code>.
-        </p>
+  <p class="notice" role="note">Experimental demo on Bitcoin Signet. Not audited. No real funds.</p>
 
-        <div class="hero-actions">
-          <button id="btn-hero-prove" class="btn btn-hero-primary" type="button">
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <path d="M12 2L4 5.5V11.5C4 16.8 7.4 21.4 12 22.8C16.6 21.4 20 16.8 20 11.5V5.5L12 2Z" stroke="currentColor" stroke-width="2" />
-              <path d="M8.5 12.2L10.8 14.5L15.8 9.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
-            </svg>
-            Prove Insured Without Sharing PDF
-          </button>
-
-          <button id="btn-hero-verify" class="btn btn-hero-amber" type="button">
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2" />
-              <path d="M9.5 8.5H13C14.1 8.5 15 9.3 15 10.3C15 11.3 14.1 12 13 12H9.5V8.5ZM9.5 12H13.5C14.7 12 15.5 12.8 15.5 13.8C15.5 14.9 14.7 15.6 13.5 15.6H9.5V12Z" stroke="currentColor" stroke-width="1.7" />
-            </svg>
-            Verify Warranty &amp; Escrow on Bitcoin
-          </button>
-        </div>
-
-        <div class="hero-metrics">
-          <div class="metric">
-            <div class="metric-label">Local Vault Cipher</div>
-            <div class="metric-val emerald" id="metric-cipher">AES-256-GCM • 3 Records</div>
-          </div>
-          <div class="metric">
-            <div class="metric-label">Bitcoin L1 Anchor</div>
-            <div class="metric-val amber" id="metric-anchor">75B Class C • Epoch #1</div>
-          </div>
-          <div class="metric">
-            <div class="metric-label">Vault Merkle Root</div>
-            <div class="metric-val" id="metric-root">Computing…</div>
-          </div>
-          <div class="metric">
-            <div class="metric-label">Escrow State</div>
-            <div class="metric-val" id="metric-escrow">$4,350 / $14,500 Released</div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Interactive Homeowner Vault Cards -->
-    <section class="section" aria-label="Homeowner Vault Records">
-      <div class="section-head">
-        <div>
-          <h2 class="section-title">Homeowner Vault — 412 Oakwood Ave</h2>
-          <div class="section-sub">Click any encrypted record to inspect its local ciphertext and Bitcoin L1 commitment.</div>
-        </div>
-        <button id="btn-anchor-all" class="btn btn-amber" type="button">
-          Anchor All Records to Bitcoin L1
+  <main>
+    <div class="stage">
+      <svg class="connectors" id="connectors" aria-hidden="true" focusable="false"></svg>
+      <!-- Sources -->
+      <div class="sources" role="group" aria-label="Record sources">
+        <div class="caption">Sources · 4</div>
+        <button class="node" type="button" data-source="deed">
+          <span class="node-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4M9 12h7M9 16h5"/></svg></span>
+          <span class="node-text"><span class="node-name">Deed</span><span class="node-sub">County record</span></span>
+        </button>
+        <button class="node" type="button" data-source="insurance">
+          <span class="node-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M12 2.5L4.5 5.5v6c0 5 3.2 8.8 7.5 10 4.3-1.2 7.5-5 7.5-10v-6z"/><path d="M9 12l2 2 4-4"/></svg></span>
+          <span class="node-text"><span class="node-name">Insurance</span><span class="node-sub">Policy record</span></span>
+        </button>
+        <button class="node" type="button" data-source="warranty">
+          <span class="node-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><rect x="4" y="4" width="16" height="7" rx="1.5"/><rect x="4" y="13" width="16" height="7" rx="1.5"/><path d="M8 7.5h4M8 16.5h4"/></svg></span>
+          <span class="node-text"><span class="node-name">HVAC warranty</span><span class="node-sub">Installation log</span></span>
+        </button>
+        <button class="node" type="button" data-source="escrow">
+          <span class="node-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M4 7h16v12H4z"/><path d="M4 11h16M9 15h3"/></svg></span>
+          <span class="node-text"><span class="node-name">HVAC escrow</span><span class="node-sub">Payment milestones</span></span>
         </button>
       </div>
-      <div id="vault-cards" class="vault-grid"></div>
-    </section>
 
-    <!-- Live Interactive Proof & Bitcoin Anchor Stage -->
-    <section class="section" id="live-stage" aria-label="Live Verification Stage">
-      <div class="stage-grid">
-        <!-- Left Panel: Selective Disclosure Proof (Hero CTA 1) -->
-        <article id="panel-proof" class="panel">
-          <div class="panel-head">
-            <h3 class="panel-title">Selective Disclosure Proof</h3>
-            <span id="proof-badge" class="pill">Ready</span>
+      <!-- Home file -->
+      <div class="object" aria-hidden="true">
+        <svg class="cube-svg" viewBox="-228 -262 456 524" width="456" height="524" role="presentation">
+          <defs>
+            <clipPath id="cube-clip-1" clipPathUnits="userSpaceOnUse"><rect x="8" y="8" width="110" height="110"/></clipPath>
+            <clipPath id="cube-clip-2" clipPathUnits="userSpaceOnUse"><rect x="134" y="8" width="110" height="110"/></clipPath>
+            <clipPath id="cube-clip-3" clipPathUnits="userSpaceOnUse"><rect x="8" y="134" width="110" height="110"/></clipPath>
+            <clipPath id="cube-clip-4" clipPathUnits="userSpaceOnUse"><rect x="134" y="134" width="110" height="110"/></clipPath>
+            <clipPath id="cube-clip-5" clipPathUnits="userSpaceOnUse"><rect x="8" y="8" width="110" height="110"/></clipPath>
+            <clipPath id="cube-clip-6" clipPathUnits="userSpaceOnUse"><rect x="134" y="8" width="110" height="110"/></clipPath>
+            <clipPath id="cube-clip-7" clipPathUnits="userSpaceOnUse"><rect x="8" y="134" width="110" height="110"/></clipPath>
+            <clipPath id="cube-clip-8" clipPathUnits="userSpaceOnUse"><rect x="134" y="134" width="110" height="110"/></clipPath>
+            <clipPath id="cube-clip-9" clipPathUnits="userSpaceOnUse"><rect x="8" y="8" width="110" height="110"/></clipPath>
+            <clipPath id="cube-clip-10" clipPathUnits="userSpaceOnUse"><rect x="134" y="8" width="110" height="110"/></clipPath>
+            <clipPath id="cube-clip-11" clipPathUnits="userSpaceOnUse"><rect x="8" y="134" width="110" height="110"/></clipPath>
+            <clipPath id="cube-clip-12" clipPathUnits="userSpaceOnUse"><rect x="134" y="134" width="110" height="110"/></clipPath>
+          </defs>
+          <g class="cube-face cube-face-top" transform="matrix(0.8660 0.5000 -0.8660 0.5000 0.00 -252.00)">
+            <rect class="cface" x="0" y="0" width="252" height="252" rx="2"/>
+            <g class="cube-cell" data-x="0" data-y="0" data-size="126">
+              <rect class="ctile top" x="2" y="2" width="122" height="122" rx="4"/>
+              <g clip-path="url(#cube-clip-1)">
+                <path class="cicon" transform="translate(49 17) scale(1.17)" d="M3 11l9-8 9 8M5 9.5V21h14V9.5M10 21v-6h4v6"/>
+                <text class="clabel" x="63.0" y="73" text-anchor="middle">Home file</text>
+                <text class="cval" x="63.0" y="103" text-anchor="middle">3 records</text>
+              </g>
+            </g>
+            <g class="cube-cell" data-x="126" data-y="0" data-size="126">
+              <rect class="ctile top" x="128" y="2" width="122" height="122" rx="4"/>
+              <g clip-path="url(#cube-clip-2)">
+                <path class="cicon" transform="translate(175 17) scale(1.17)" d="M6 3h9l4 4v14H6zM15 3v4h4M9 12h7M9 16h5"/>
+                <text class="clabel" x="189.0" y="73" text-anchor="middle">Deed</text>
+                <text class="cval" x="189.0" y="103" text-anchor="middle">Mar 2019</text>
+              </g>
+            </g>
+            <g class="cube-cell" data-x="0" data-y="126" data-size="126">
+              <rect class="ctile top" x="2" y="128" width="122" height="122" rx="4"/>
+              <g clip-path="url(#cube-clip-3)">
+                <path class="cicon" transform="translate(49 143) scale(1.17)" d="M12 2.5L4.5 5.5v6c0 5 3.2 8.8 7.5 10 4.3-1.2 7.5-5 7.5-10v-6zM9 12l2 2 4-4"/>
+                <text class="clabel" x="63.0" y="199" text-anchor="middle">Insured to</text>
+                <text class="cval" x="63.0" y="229" text-anchor="middle">Dec 2027</text>
+              </g>
+            </g>
+            <g class="cube-cell" data-x="126" data-y="126" data-size="126">
+              <rect class="ctile top" x="128" y="128" width="122" height="122" rx="4"/>
+              <g clip-path="url(#cube-clip-4)">
+                <path class="cicon" transform="translate(175 143) scale(1.17)" d="M4 4h16v7H4zM4 13h16v7H4zM8 7.5h4M8 16.5h4"/>
+                <text class="clabel" x="189.0" y="199" text-anchor="middle">Warranty</text>
+                <text class="cval" x="189.0" y="229" text-anchor="middle">10 years</text>
+              </g>
+            </g>
+          </g>
+          <g class="cube-face cube-face-right" transform="matrix(0.8660 -0.5000 0.0000 1.0000 0.00 0.00)">
+            <rect class="cface" x="0" y="0" width="252" height="252" rx="2"/>
+            <g class="cube-cell" data-x="0" data-y="0" data-size="126">
+              <rect class="ctile right" x="2" y="2" width="122" height="122" rx="4"/>
+              <g clip-path="url(#cube-clip-5)">
+                <path class="cicon" transform="translate(49 17) scale(1.17)" d="M4 7h16v12H4zM4 11h16M9 15h3"/>
+                <text class="clabel" x="63.0" y="73" text-anchor="middle">Escrow paid</text>
+                <text class="cval" x="63.0" y="103" text-anchor="middle" id="cube-escrow">$4,350</text>
+              </g>
+            </g>
+            <g class="cube-cell" data-x="126" data-y="0" data-size="126">
+              <rect class="ctile right" x="128" y="2" width="122" height="122" rx="4"/>
+              <g clip-path="url(#cube-clip-6)">
+                <path class="cicon" transform="translate(175 17) scale(1.17)" d="M3 6h11v10H3zM14 9h4l3 4v3h-7M7 19a1.5 1.5 0 100-3 1.5 1.5 0 000 3zM17 19a1.5 1.5 0 100-3 1.5 1.5 0 000 3z"/>
+                <text class="clabel" x="189.0" y="73" text-anchor="middle">Delivery pay</text>
+                <text class="cval cval-ok" x="189.0" y="103" text-anchor="middle" data-cube-milestone="1">Paid</text>
+              </g>
+            </g>
+            <g class="cube-cell" data-x="0" data-y="126" data-size="126">
+              <rect class="ctile right" x="2" y="128" width="122" height="122" rx="4"/>
+              <g clip-path="url(#cube-clip-7)">
+                <path class="cicon" transform="translate(49 143) scale(1.17)" d="M6 3h9l4 4v14H6zM15 3v4h4M9 12h7M9 16h5"/>
+                <text class="clabel" x="63.0" y="199" text-anchor="middle">Sign-off pay</text>
+                <text class="cval" x="63.0" y="229" text-anchor="middle" data-cube-milestone="2">Ready</text>
+              </g>
+            </g>
+            <g class="cube-cell" data-x="126" data-y="126" data-size="126">
+              <rect class="ctile right" x="128" y="128" width="122" height="122" rx="4"/>
+              <g clip-path="url(#cube-clip-8)">
+                <path class="cicon" transform="translate(175 143) scale(1.17)" d="M6 11h12v10H6zM8.5 11V7.5a3.5 3.5 0 017 0V11"/>
+                <text class="clabel" x="189.0" y="199" text-anchor="middle">Final pay</text>
+                <text class="cval" x="189.0" y="229" text-anchor="middle" data-cube-milestone="3">Locked</text>
+              </g>
+            </g>
+          </g>
+          <g class="cube-face cube-face-left" transform="matrix(0.8660 0.5000 0.0000 1.0000 -218.24 -126.00)">
+            <rect class="cface" x="0" y="0" width="252" height="252" rx="2"/>
+            <g class="cube-cell" data-x="0" data-y="0" data-size="126">
+              <rect class="ctile left" x="2" y="2" width="122" height="122" rx="4"/>
+              <g clip-path="url(#cube-clip-9)">
+                <path class="cicon" transform="translate(49 17) scale(1.17)" d="M4 4h16v7H4zM4 13h16v7H4zM8 7.5h4M8 16.5h4"/>
+                <text class="clabel" x="63.0" y="73" text-anchor="middle">HVAC install</text>
+                <text class="cval" x="63.0" y="103" text-anchor="middle">Nov 12</text>
+              </g>
+            </g>
+            <g class="cube-cell" data-x="126" data-y="0" data-size="126">
+              <rect class="ctile left" x="128" y="2" width="122" height="122" rx="4"/>
+              <g clip-path="url(#cube-clip-10)">
+                <path class="cicon" transform="translate(175 17) scale(1.17)" d="M12 3a9 9 0 100 18 9 9 0 000-18zM12 7v5l3 2"/>
+                <text class="clabel" x="189.0" y="73" text-anchor="middle">Inspection</text>
+                <text class="cval cval-pending" x="189.0" y="103" text-anchor="middle" id="cube-inspection" data-cube-inspection>Pending</text>
+              </g>
+            </g>
+            <g class="cube-cell" data-x="0" data-y="126" data-size="126">
+              <rect class="ctile left" x="2" y="128" width="122" height="122" rx="4"/>
+              <g clip-path="url(#cube-clip-11)">
+                <path class="cicon" transform="translate(49 143) scale(1.17)" d="M12 2.5L4.5 5.5v6c0 5 3.2 8.8 7.5 10 4.3-1.2 7.5-5 7.5-10v-6zM9 12l2 2 4-4"/>
+                <text class="clabel" x="63.0" y="199" text-anchor="middle">Coverage</text>
+                <text class="cval" x="63.0" y="229" text-anchor="middle">$850,000</text>
+              </g>
+            </g>
+            <g class="cube-cell" data-x="126" data-y="126" data-size="126">
+              <rect class="ctile left" x="128" y="128" width="122" height="122" rx="4"/>
+              <g clip-path="url(#cube-clip-12)">
+                <path class="cicon" transform="translate(175 143) scale(1.17)" d="M6 11h12v10H6zM8.5 11V7.5a3.5 3.5 0 017 0V11"/>
+                <text class="clabel" x="189.0" y="199" text-anchor="middle">Records</text>
+                <text class="cval" x="189.0" y="229" text-anchor="middle">Encrypted</text>
+              </g>
+            </g>
+          </g>
+        </svg>
+      </div>
+
+      <!-- Roles -->
+      <div class="roles" role="group" aria-label="Choose a role">
+        <div class="caption">View as</div>
+        <button class="node role active" type="button" data-role="resident" aria-pressed="true">
+          <span class="node-icon round-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c1.2-3.6 4-5.5 7-5.5s5.8 1.9 7 5.5"/></svg></span>
+          <span class="node-text"><span class="node-name">Resident</span><span class="node-sub">Check records</span></span>
+        </button>
+        <button class="node role" type="button" data-role="agent" aria-pressed="false">
+          <span class="node-icon round-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><rect x="3.5" y="7.5" width="17" height="12" rx="2"/><path d="M9 7.5V5.5h6v2"/></svg></span>
+          <span class="node-text"><span class="node-name">Agent</span><span class="node-sub">Verify the claim</span></span>
+        </button>
+        <button class="node role" type="button" data-role="pro" aria-pressed="false">
+          <span class="node-icon round-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M4 17l5-9 4 5 3-4 4 8z"/><path d="M3 20h18"/></svg></span>
+          <span class="node-text"><span class="node-name">Professional</span><span class="node-sub">Track open work</span></span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Timeline -->
+    <ol class="timeline" aria-label="Home records timeline">
+      <li class="tl done"><span class="tl-dot" aria-hidden="true"></span><span class="tl-name">Deed recorded</span><span class="tl-date">Mar 2019</span></li>
+      <li class="tl done"><span class="tl-dot" aria-hidden="true"></span><span class="tl-name">HVAC installed</span><span class="tl-date">Nov 12</span></li>
+      <li class="tl done"><span class="tl-dot" aria-hidden="true"></span><span class="tl-name">Insurance active</span><span class="tl-date">Through Dec 2027</span></li>
+      <li class="tl pending" id="tl-inspection"><span class="tl-dot" aria-hidden="true"></span><span class="tl-name">Final inspection</span><span class="tl-date" id="tl-inspection-state">Pending</span></li>
+    </ol>
+
+    <!-- Status card -->
+    <section class="status-card" aria-live="polite" aria-label="Status">
+      <!-- Resident -->
+      <div class="role-view" id="view-resident">
+        <div class="status-head">
+          <h1 class="status-title"><span class="orb" id="resident-orb" aria-hidden="true"></span><span id="resident-title">Inspection pending</span></h1>
+          <span class="home-tag"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg>412 Oakwood Ave</span>
+        </div>
+        <p class="status-line" id="resident-line">The deed, insurance policy and HVAC warranty for this home are on file. The contractor logged the installation on Nov 12. The final inspection report is missing.</p>
+        <div class="status-actions">
+          <button class="link-btn" id="btn-draft" type="button" aria-expanded="false" aria-controls="draft-box">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 4h10l4 4v12H5z"/><path d="M8 12h8M8 16h5"/></svg>
+            Draft inspection request
+          </button>
+          <button class="link-btn" id="btn-simulate" type="button" aria-pressed="false">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M8 5.5v13l10-6.5z"/></svg>
+            <span id="simulate-label">Simulate a pass</span>
+          </button>
+          <button class="link-btn evidence-btn" type="button" data-evidence="records">View evidence <span aria-hidden="true">→</span></button>
+        </div>
+        <div class="draft-box" id="draft-box" hidden>
+          <label class="draft-label" for="draft-text">Draft to the city inspection office (not sent)</label>
+          <textarea id="draft-text" rows="7" readonly></textarea>
+          <div class="draft-actions">
+            <button class="btn btn-secondary" id="btn-copy-draft" type="button">Copy draft</button>
+            <span class="draft-note" id="draft-note"></span>
           </div>
+        </div>
+      </div>
 
-          <div id="proof-verdict" class="verdict-banner idle">
-            <span>Click "Prove Insured Without Sharing PDF" above to generate and verify an RFC 9162 Merkle proof.</span>
-          </div>
-
+      <!-- Agent -->
+      <div class="role-view" id="view-agent" hidden>
+        <div class="status-head">
+          <h1 class="status-title"><span class="orb" id="agent-orb" aria-hidden="true"></span><span id="agent-title">Claim to check</span></h1>
+          <span class="home-tag">412 Oakwood Ave</span>
+        </div>
+        <p class="status-line" id="agent-line">The seller says the home is insured through Dec 2027 by Acme Home Insurance. You can check that claim without receiving the policy PDF.</p>
+        <div class="status-actions">
+          <button class="link-btn primary-link" id="btn-agent-check" type="button">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 2.5L4.5 5.5v6c0 5 3.2 8.8 7.5 10 4.3-1.2 7.5-5 7.5-10v-6z"/><path d="M9 12l2 2 4-4"/></svg>
+            Check the insurance claim
+          </button>
+          <button class="link-btn" id="btn-agent-tamper" type="button">Flip 1 byte (tamper test)</button>
+          <button class="link-btn" id="btn-agent-restore" type="button">Restore valid proof</button>
+          <button class="link-btn evidence-btn" type="button" data-evidence="proof">View evidence <span aria-hidden="true">→</span></button>
+        </div>
+        <div class="claim-result" id="agent-result" hidden>
+          <div id="proof-verdict" class="verdict-banner idle"><span>Not checked yet.</span></div>
           <div class="proof-split">
             <div class="subbox">
-              <div class="subbox-label">
-                <span>Disclosed Claims (Verified)</span>
-                <span class="pill emerald">Zero PDF Leak</span>
-              </div>
+              <div class="subbox-label"><span>What the proof shows</span><span class="pill emerald">Policy PDF stays private</span></div>
               <div id="proof-claims" class="kv-list"></div>
             </div>
-
             <div class="subbox">
-              <div class="subbox-label">
-                <span>Raw AES-256-GCM Ciphertext</span>
-                <span class="pill">Stays Local</span>
-              </div>
-              <p id="proof-cipher" class="cipher-dump">Initializing encrypted vault…</p>
+              <div class="subbox-label"><span>The encrypted policy</span><span class="pill">Stays in this browser</span></div>
+              <p id="proof-cipher" class="cipher-dump">Loading…</p>
             </div>
           </div>
-
-          <div class="action-row">
-            <button id="btn-tamper" class="btn btn-crimson" type="button">Flip 1 Byte (Tamper Test)</button>
-            <button id="btn-restore" class="btn btn-emerald" type="button">Restore Valid Proof</button>
-          </div>
-        </article>
-
-        <!-- Right Panel: Bitcoin L1 Anchor Byte-Map + Contractor Escrow (Hero CTA 2) -->
-        <article id="panel-anchor" class="panel">
-          <div class="panel-head">
-            <h3 class="panel-title">Bitcoin L1 Anchor &amp; Milestone Escrow</h3>
-            <span id="anchor-badge" class="pill amber">75-Byte Class C OP_RETURN</span>
-          </div>
-
-          <div id="anchor-verdict" class="verdict-banner idle">
-            <span>Click "Verify Warranty &amp; Escrow on Bitcoin" to inspect the 75-byte DCAN v1 script and escrow milestones.</span>
-          </div>
-
-          <div class="bytemap-box">
-            <div class="subbox-label">
-              <span>Interactive 75-Byte Bitcoin Class C OP_RETURN Byte-Map</span>
-              <span id="bytemap-epoch" class="pill amber">Epoch #1</span>
-            </div>
-            <div id="bytemap-hex" class="bytemap-hex"></div>
-            <div id="bytemap-detail" class="bytemap-legend">
-              <span>Click any colored byte segment to decode its Bitcoin L1 DCAN v1 field.</span>
-            </div>
-          </div>
-
-          <div class="escrow-bar-wrap">
-            <div class="escrow-bar-meta">
-              <span><strong>Premier Home Services</strong> — 3-Milestone HVAC Escrow ($14,500)</span>
-              <span id="escrow-summary">$4,350 released (30%)</span>
-            </div>
-            <div class="escrow-bar">
-              <div id="escrow-bar-fill" class="escrow-bar-fill" style="width: 30%"></div>
-            </div>
-          </div>
-
-          <div id="milestone-list" class="milestone-list"></div>
-        </article>
-      </div>
-    </section>
-
-    <!-- 3 Interactive Feature Tabs -->
-    <section class="section" aria-label="Vault Protocol Capabilities">
-      <div class="section-head">
-        <div>
-          <h2 class="section-title">Protocol Capabilities — Live Browser Cryptography</h2>
-          <div class="section-sub">Real WebCrypto ECDH key re-wrapping, ECDSA P-256 scoped capability tokens, and replay-protected loyalty passes.</div>
         </div>
       </div>
 
-      <div class="tabs-shell">
-        <div class="tabs-bar" role="tablist">
-          <button class="tab-btn active" role="tab" aria-selected="true" data-tab="transfer" id="tab-btn-transfer" type="button">
-            1. P2P Title &amp; Vault Handoff
-          </button>
-          <button class="tab-btn" role="tab" aria-selected="false" data-tab="agent" id="tab-btn-agent" type="button">
-            2. Scoped AI Assistant Access
-          </button>
-          <button class="tab-btn" role="tab" aria-selected="false" data-tab="loyalty" id="tab-btn-loyalty" type="button">
-            3. Loyalty &amp; Perk Pass
-          </button>
+      <!-- Professional -->
+      <div class="role-view" id="view-pro" hidden>
+        <div class="status-head">
+          <h1 class="status-title"><span class="orb" id="pro-orb" aria-hidden="true"></span><span id="pro-title">Open work</span></h1>
+          <span class="home-tag">412 Oakwood Ave</span>
         </div>
-
-        <div class="tab-body">
-          <!-- Tab 1: P2P Title & Vault Handoff -->
-          <div class="tab-panel active" id="tab-transfer" role="tabpanel">
-            <div class="two-col">
-              <div style="display:flex;flex-direction:column;gap:14px;">
-                <div>
-                  <h3 style="margin:0 0 6px;font-size:16px;">P2P Home Sale Vault Transfer (<code>transfer_record_bundle</code>)</h3>
-                  <p style="margin:0;font-size:13.5px;color:var(--muted);">
-                    Re-wraps the local AES-256-GCM bundle key to the Buyer's <code>msc1</code> ECDH P-256 public key and appends a chained Bitcoin L1 DCAN v1 transfer anchor — automatically hard-vetoed whenever a Legal Hold Fence is active.
-                  </p>
-                </div>
-
-                <div class="toggle-row">
-                  <div>
-                    <div style="font-size:13.5px;font-weight:600;">Legal Hold Fence</div>
-                    <div id="legal-hold-desc" style="font-size:12px;color:var(--muted);">Off — transfers and vault deletion permitted.</div>
-                  </div>
-                  <label class="switch" aria-label="Toggle Legal Hold Fence">
-                    <input type="checkbox" id="toggle-legal-hold" />
-                    <span class="slider"></span>
-                  </label>
-                </div>
-
-                <div class="subbox">
-                  <div class="subbox-label">
-                    <span>Buyer Recipient Identity</span>
-                    <span class="pill amber">ECDH P-256</span>
-                  </div>
-                  <div class="kv-list">
-                    <div class="kv-row">
-                      <span class="kv-key">buyer_address</span>
-                      <span class="kv-val" id="buyer-address">Generating…</span>
-                    </div>
-                    <div class="kv-row">
-                      <span class="kv-key">pubkey_fingerprint</span>
-                      <span class="kv-val" id="buyer-fp">Generating…</span>
-                    </div>
-                  </div>
-                </div>
-
-                <div class="action-row">
-                  <button id="btn-transfer-vault" class="btn btn-amber" type="button">Transfer Home Vault to Buyer (msc1…)</button>
-                  <button id="btn-delete-vault" class="btn btn-crimson" type="button">Delete Local Vault</button>
-                </div>
-              </div>
-
-              <div class="subbox">
-                <div class="subbox-label">
-                  <span>Transfer &amp; Fence Verdict</span>
-                  <span id="transfer-pill" class="pill">Ready</span>
-                </div>
-                <div id="transfer-verdict" class="verdict-banner idle" style="margin-bottom:12px;">
-                  <span>Toggle Legal Hold to test hard-veto enforcement, or click Transfer to execute ECDH key re-wrapping.</span>
-                </div>
-                <div id="transfer-details" class="kv-list"></div>
-              </div>
-            </div>
+        <p class="status-line" id="pro-line">Premier Home Services installed the HVAC on Nov 12. Equipment delivery is paid. Installation sign-off is ready for release, and the final inspection payment is still locked.</p>
+        <div class="escrow-bar-wrap">
+          <div class="escrow-bar-meta">
+            <span><strong>Premier Home Services</strong> · HVAC escrow ($14,500)</span>
+            <span id="escrow-summary">$4,350 released (30%)</span>
           </div>
-
-          <!-- Tab 2: Scoped AI Assistant Access -->
-          <div class="tab-panel" id="tab-agent" role="tabpanel">
-            <div class="two-col">
-              <div style="display:flex;flex-direction:column;gap:14px;">
-                <div>
-                  <h3 style="margin:0 0 6px;font-size:16px;">Permissioned AI Capability Token (<code>grant_agent_read</code>)</h3>
-                  <p style="margin:0;font-size:13.5px;color:var(--muted);">
-                    Mint an ECDSA P-256 signed, 15-minute, field-whitelisted token so an AI assistant can verify specific household attributes without ever touching your SSN or master vault key.
-                  </p>
-                </div>
-
-                <div class="subbox">
-                  <div class="subbox-label">
-                    <span>Token Policy Scope</span>
-                    <span id="agent-token-pill" class="pill">Not Minted</span>
-                  </div>
-                  <div class="kv-list">
-                    <div class="kv-row">
-                      <span class="kv-key">allowed_fields</span>
-                      <span class="kv-val emerald">insurance.active_through, warranty.coverage_years</span>
-                    </div>
-                    <div class="kv-row">
-                      <span class="kv-key">blocked_fields</span>
-                      <span class="kv-val crimson">deed.owner_ssn, vault.master_key</span>
-                    </div>
-                    <div class="kv-row">
-                      <span class="kv-key">token_id</span>
-                      <span class="kv-val" id="agent-token-id">—</span>
-                    </div>
-                    <div class="kv-row">
-                      <span class="kv-key">ecdsa_p256_sig</span>
-                      <span class="kv-val" id="agent-token-sig">—</span>
-                    </div>
-                  </div>
-                </div>
-
-                <div class="action-row">
-                  <button id="btn-mint-agent" class="btn btn-emerald" type="button">Mint 15-Min Scoped AI Token</button>
-                  <button id="btn-revoke-agent" class="btn btn-crimson" type="button">Revoke Token</button>
-                </div>
-              </div>
-
-              <div style="display:flex;flex-direction:column;gap:12px;">
-                <div class="subbox">
-                  <div class="subbox-label">
-                    <span>Test AI Queries Against Token</span>
-                    <span class="pill">Fail-Closed</span>
-                  </div>
-                  <div class="query-grid">
-                    <button class="btn btn-secondary" data-ai-field="insurance.active_through" id="btn-q-ins" type="button">Query insurance.active_through</button>
-                    <button class="btn btn-secondary" data-ai-field="warranty.coverage_years" id="btn-q-war" type="button">Query warranty.coverage_years</button>
-                    <button class="btn btn-secondary" data-ai-field="deed.owner_ssn" id="btn-q-ssn" type="button">Query deed.owner_ssn</button>
-                    <button class="btn btn-secondary" data-ai-field="vault.master_key" id="btn-q-key" type="button">Query vault.master_key</button>
-                  </div>
-                </div>
-
-                <div class="subbox">
-                  <div class="subbox-label">
-                    <span>AI Query Result</span>
-                    <span id="agent-query-pill" class="pill">Idle</span>
-                  </div>
-                  <div id="agent-verdict" class="verdict-banner idle" style="margin-bottom:10px;">
-                    <span>Mint a scoped token and click any AI query button above.</span>
-                  </div>
-                  <div id="agent-query-details" class="kv-list"></div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Tab 3: Loyalty & Perk Pass -->
-          <div class="tab-panel" id="tab-loyalty" role="tabpanel">
-            <div class="two-col">
-              <div class="perk-card">
-                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-                  <span class="pill amber">Issuer-Signed Utility Pass</span>
-                  <span id="perk-remaining-pill" class="pill emerald">1 of 1 Remaining</span>
-                </div>
-                <div>
-                  <h3 style="margin:0 0 4px;font-size:18px;">Annual HVAC Tune-Up Voucher</h3>
-                  <div style="font-size:13px;color:var(--text-2);">Issued by Premier Home Services • Non-Security Homeowner Perk</div>
-                </div>
-                <div class="kv-list" style="background:rgba(7,10,18,0.55);padding:11px;border-radius:9px;border:1px solid var(--border);">
-                  <div class="kv-row">
-                    <span class="kv-key">pass_id</span>
-                    <span class="kv-val" id="perk-id">—</span>
-                  </div>
-                  <div class="kv-row">
-                    <span class="kv-key">bound_vault_root</span>
-                    <span class="kv-val" id="perk-root">—</span>
-                  </div>
-                  <div class="kv-row">
-                    <span class="kv-key">nullifier_sha256</span>
-                    <span class="kv-val" id="perk-nullifier">—</span>
-                  </div>
-                </div>
-                <div class="action-row">
-                  <button id="btn-redeem-perk" class="btn btn-hero-primary" style="padding:11px 20px;font-size:14px;" type="button">Redeem Perk</button>
-                  <button id="btn-reset-perk" class="btn btn-secondary" type="button">Issue Fresh Pass</button>
-                </div>
-              </div>
-
-              <div class="subbox">
-                <div class="subbox-label">
-                  <span>Redemption &amp; Replay Protection</span>
-                  <span id="perk-status-pill" class="pill">Unredeemed</span>
-                </div>
-                <div id="perk-verdict" class="verdict-banner idle" style="margin-bottom:12px;">
-                  <span>Click "Redeem Perk" to verify the issuer ECDSA P-256 signature and spend the single-use nullifier. Click a second time to verify replay protection.</span>
-                </div>
-                <div id="perk-details" class="kv-list"></div>
-              </div>
-            </div>
-          </div>
+          <div class="escrow-bar"><div id="escrow-bar-fill" class="escrow-bar-fill" style="width: 30%"></div></div>
+        </div>
+        <div id="milestone-list" class="milestone-list"></div>
+        <div id="anchor-verdict" class="verdict-banner idle" hidden><span></span></div>
+        <div class="status-actions">
+          <button class="link-btn" id="btn-pro-check" type="button">Check the warranty record</button>
+          <button class="link-btn evidence-btn" type="button" data-evidence="anchor">View evidence <span aria-hidden="true">→</span></button>
         </div>
       </div>
     </section>
+  </main>
 
-    <!-- Collapsible Live Cryptographic Audit Log -->
-    <section class="section" aria-label="Cryptographic Audit Log">
-      <details class="audit-details" id="audit-details">
-        <summary class="audit-summary">
-          <span>Live Cryptographic Audit Log</span>
-          <span id="audit-count" class="pill emerald">0 RPC Calls</span>
-        </summary>
+  <!-- Evidence drawer -->
+  <div class="scrim" id="scrim" hidden></div>
+  <aside class="drawer" id="evidence" role="dialog" aria-modal="true" aria-labelledby="evidence-title" hidden>
+    <div class="drawer-head">
+      <div>
+        <h2 id="evidence-title">Evidence</h2>
+        <p class="drawer-sub">What sits behind the records for 412 Oakwood Ave, in plain words.</p>
+      </div>
+      <button class="round" id="btn-close-evidence" type="button" aria-label="Close evidence">✕</button>
+    </div>
+
+    <section class="ev" id="ev-records">
+      <h3>The records</h3>
+      <p>Three records are encrypted in this browser before anything is saved. Pick one to see its fingerprint.</p>
+      <div id="vault-cards" class="vault-grid"></div>
+      <button id="btn-anchor-all" class="btn btn-secondary" type="button">Refresh the Bitcoin fingerprint</button>
+    </section>
+
+    <section class="ev" id="ev-encryption">
+      <h3>Encryption</h3>
+      <p>Each record is locked with AES-256-GCM, a standard cipher, using a key derived from a passphrase. The locked data never leaves this browser. Only a fingerprint of it is written to Bitcoin.</p>
+      <div class="metrics">
+        <div class="metric"><div class="metric-label">Cipher</div><div class="metric-val" id="metric-cipher">AES-256-GCM · 3 records</div></div>
+        <div class="metric"><div class="metric-label">Records fingerprint</div><div class="metric-val" id="metric-root">Computing…</div></div>
+      </div>
+    </section>
+
+    <section class="ev" id="ev-proof">
+      <h3>Proofs</h3>
+      <p>A proof shows a few facts from a record, such as "insured through Dec 2027", and lets anyone check them against the fingerprint on Bitcoin. The rest of the record, including the PDF and the policy number, stays hidden. Changing even one byte of the proof makes the check fail.</p>
+      <article id="panel-proof" class="panel">
+        <div class="panel-head">
+          <span class="panel-title">Insurance claim proof</span>
+          <span id="proof-badge" class="pill">Not checked yet</span>
+        </div>
+        <p class="muted">Use "Check the insurance claim" in the Agent view. The result and the disclosed facts appear there.</p>
+      </article>
+    </section>
+
+    <section class="ev" id="ev-anchor">
+      <h3>Bitcoin anchor</h3>
+      <p>The fingerprint of all three records is written into one small note on Bitcoin Signet, 75 bytes long. If a record were changed later, its fingerprint would no longer match. This demo builds and checks that note in your browser. It does not look the note up on the Signet chain.</p>
+      <article id="panel-anchor" class="panel">
+        <div class="panel-head">
+          <span class="panel-title">The 75-byte note, piece by piece</span>
+          <span id="anchor-badge" class="pill">75 bytes</span>
+          <span id="bytemap-epoch" class="pill">Epoch #1</span>
+        </div>
+        <div class="bytemap-box">
+          <div id="bytemap-hex" class="bytemap-hex"></div>
+          <div id="bytemap-detail" class="bytemap-legend"><span>Click any colored piece to see what it holds.</span></div>
+        </div>
+        <div class="metrics">
+          <div class="metric"><div class="metric-label">Anchor</div><div class="metric-val" id="metric-anchor">75 bytes · Epoch #1</div></div>
+          <div class="metric"><div class="metric-label">Escrow</div><div class="metric-val" id="metric-escrow">$4,350 / $14,500 released</div></div>
+        </div>
+      </article>
+    </section>
+
+    <section class="ev" id="ev-assistant">
+      <h3>Limited access for an assistant</h3>
+      <p>The homeowner can give an assistant a signed pass, good for 15 minutes, that answers only two questions: how long the insurance runs, and how many years the warranty covers. Questions about the owner's SSN or the vault key are refused.</p>
+      <div class="subbox">
+        <div class="subbox-label"><span>Pass scope</span><span id="agent-token-pill" class="pill">Not created</span></div>
+        <div class="kv-list">
+          <div class="kv-row"><span class="kv-key">allowed</span><span class="kv-val emerald">insurance.active_through, warranty.coverage_years</span></div>
+          <div class="kv-row"><span class="kv-key">blocked</span><span class="kv-val crimson">deed.owner_ssn, vault.master_key</span></div>
+          <div class="kv-row"><span class="kv-key">pass_id</span><span class="kv-val" id="agent-token-id">—</span></div>
+          <div class="kv-row"><span class="kv-key">signature</span><span class="kv-val" id="agent-token-sig">—</span></div>
+        </div>
+      </div>
+      <div class="action-row">
+        <button id="btn-mint-agent" class="btn btn-secondary" type="button">Create 15-minute pass</button>
+        <button id="btn-revoke-agent" class="btn btn-secondary" type="button">Revoke pass</button>
+      </div>
+      <div class="query-grid">
+        <button class="btn btn-secondary" data-ai-field="insurance.active_through" id="btn-q-ins" type="button">Ask: insured through?</button>
+        <button class="btn btn-secondary" data-ai-field="warranty.coverage_years" id="btn-q-war" type="button">Ask: warranty years?</button>
+        <button class="btn btn-secondary" data-ai-field="deed.owner_ssn" id="btn-q-ssn" type="button">Ask: owner's SSN?</button>
+        <button class="btn btn-secondary" data-ai-field="vault.master_key" id="btn-q-key" type="button">Ask: vault key?</button>
+      </div>
+      <div class="subbox">
+        <div class="subbox-label"><span>Answer</span><span id="agent-query-pill" class="pill">Idle</span></div>
+        <div id="agent-verdict" class="verdict-banner idle"><span>Create a pass, then ask a question.</span></div>
+        <div id="agent-query-details" class="kv-list"></div>
+      </div>
+    </section>
+
+    <section class="ev" id="ev-perk">
+      <h3>Service voucher</h3>
+      <p>Premier Home Services can issue a signed voucher for one annual HVAC tune-up. It works once. A second try is refused.</p>
+      <div class="perk-card">
+        <div class="subbox-label"><span>Annual HVAC Tune-Up Voucher</span><span id="perk-remaining-pill" class="pill emerald">1 of 1 Remaining</span></div>
+        <div class="kv-list">
+          <div class="kv-row"><span class="kv-key">voucher_id</span><span class="kv-val" id="perk-id">—</span></div>
+          <div class="kv-row"><span class="kv-key">records_fingerprint</span><span class="kv-val" id="perk-root">—</span></div>
+          <div class="kv-row"><span class="kv-key">single_use_code</span><span class="kv-val" id="perk-nullifier">—</span></div>
+        </div>
+        <div class="action-row">
+          <button id="btn-redeem-perk" class="btn btn-secondary" type="button">Redeem voucher</button>
+          <button id="btn-reset-perk" class="btn btn-secondary" type="button">Issue fresh voucher</button>
+        </div>
+      </div>
+      <div class="subbox">
+        <div class="subbox-label"><span>Result</span><span id="perk-status-pill" class="pill">Unredeemed</span></div>
+        <div id="perk-verdict" class="verdict-banner idle"><span>Click "Redeem voucher" to check the issuer's signature and use up the voucher. Click again to see the repeat refused.</span></div>
+        <div id="perk-details" class="kv-list"></div>
+      </div>
+    </section>
+
+    <section class="ev" id="ev-transfer">
+      <h3>Selling the home <span class="pill">Coming</span></h3>
+      <p>Handing the records to a buyer, and blocking that handoff while a legal hold is in place, is not finished. Checking a legal hold against Bitcoin is still being rebuilt, so this demo does not offer it and does not claim it is verified on chain.</p>
+    </section>
+
+    <section class="ev" id="ev-audit">
+      <h3>Audit log</h3>
+      <p>Every check this page runs, in order, with its result.</p>
+      <details class="audit-details" id="audit-details" open>
+        <summary class="audit-summary"><span>Checks run on this page</span><span id="audit-count" class="pill">0 checks</span></summary>
         <div id="audit-list" class="audit-list"></div>
       </details>
     </section>
+  </aside>
 
-    <footer class="footer">
-      <span>Mastercoin Core • MIT Open-Source Protocol • Domain: <code>mastercoin-record-vault/v1</code></span>
-      <span>100% browser-executed WebCrypto + RFC 9162 + Bitcoin L1 Class C DCAN v1 • No external servers or tracking.</span>
-    </footer>
-  </main>
+  <!-- How it works -->
+  <dialog id="how-dialog" aria-labelledby="how-title">
+    <button class="round" id="btn-close-how" type="button" aria-label="Close">✕</button>
+    <h2 id="how-title">How it works</h2>
+    <p>One home, three views.</p>
+    <ul>
+      <li><strong>Resident</strong> checks what is on file and what is missing.</li>
+      <li><strong>Agent</strong> checks a claim, such as "insured through Dec 2027", without seeing the policy PDF.</li>
+      <li><strong>Professional</strong> tracks the open HVAC work and what has been paid.</li>
+    </ul>
+    <p><strong>View evidence</strong> shows the encryption, the proofs, the Bitcoin fingerprint and the audit log.</p>
+    <p class="muted">Experimental demo on Bitcoin Signet. Not audited. No real funds. All records are sample data.</p>
+  </dialog>
+
+  <!-- Legacy controls kept in the page so the existing logic keeps working; the transfer feature is shown as "Coming". -->
+  <div hidden aria-hidden="true" id="legacy-controls">
+    <button id="btn-hero-prove" type="button" tabindex="-1">Prove</button>
+    <button id="btn-hero-verify" type="button" tabindex="-1">Verify</button>
+    <button id="btn-tamper" type="button" tabindex="-1">Tamper</button>
+    <button id="btn-restore" type="button" tabindex="-1">Restore</button>
+    <button class="tab-btn" data-tab="transfer" id="tab-btn-transfer" type="button" tabindex="-1">Transfer</button>
+    <div class="tab-panel" id="tab-transfer"></div>
+    <input type="checkbox" id="toggle-legal-hold" tabindex="-1" />
+    <span id="legal-hold-desc"></span>
+    <span id="buyer-address"></span>
+    <span id="buyer-fp"></span>
+    <button id="btn-transfer-vault" type="button" tabindex="-1">Transfer</button>
+    <button id="btn-delete-vault" type="button" tabindex="-1">Delete</button>
+    <span id="transfer-pill"></span>
+    <div id="transfer-verdict"></div>
+    <div id="transfer-details"></div>
+  </div>
+
+  <footer class="footer">
+    <span>Mastercoin Record Vault · sample data · runs entirely in your browser</span>
+    <span>Design concept: Alex Gibson</span>
+  </footer>
 
   <script src="./vault.js?v=20261228v2"></script>
-  <script src="./app.js?v=20261228v2"></script>
+  <script src="./app.js?v=20261231nic22"></script>
+  <script src="./ui.js?v=20261231nic22"></script>
 </body>
 </html>
