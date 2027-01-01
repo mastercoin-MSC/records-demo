@@ -77,3 +77,9 @@ Run the smoke test:
 ```sh
 node sdk/test/smoke.mjs
 ```
+
+## Package layout
+
+This package is self-contained: the record-vault core is vendored at
+`src/vault.js` (source of truth: `vault.js` at the records-demo repo root;
+keep the two in sync). Nothing outside this directory is required at runtime.

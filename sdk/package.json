@@ -1,1 +1,43 @@
-{"description":"Mastercoin records SDK: EAS-shaped attestations anchored to Bitcoin. Attest, anchor, prove, verify.","exports":{".":"./src/index.js"},"keywords":["mastercoin","bitcoin","attestations","records","merkle","signet"],"main":"src/index.js","name":"@mastercoin/records","scripts":{"quickstart":"node examples/quickstart.mjs","test":"node test/smoke.mjs"},"type":"module","version":"0.1.0"}
+{
+  "name": "@mastercoin/records",
+  "version": "0.1.0",
+  "description": "Mastercoin records SDK: EAS-shaped attestations anchored to Bitcoin. Attest, anchor, prove, verify.",
+  "type": "module",
+  "main": "src/index.js",
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "files": [
+    "src",
+    "examples",
+    "README.md",
+    "BUILDERS.md",
+    "SCHEMAS.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "quickstart": "node examples/quickstart.mjs",
+    "test": "node test/smoke.mjs"
+  },
+  "keywords": [
+    "mastercoin",
+    "bitcoin",
+    "attestations",
+    "records",
+    "merkle",
+    "signet"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mastercoin-MSC/records-demo.git",
+    "directory": "sdk"
+  },
+  "homepage": "https://records-demo.mastercoin.org",
+  "publishConfig": {
+    "access": "public"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

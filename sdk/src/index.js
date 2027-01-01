@@ -9,11 +9,11 @@
  * and proofs; it never holds keys and never broadcasts.
  *
  * The cryptography is the record-vault core that powers the live demo
- * at records-demo.mastercoin.org (../../vault.js): pure-JS SHA-256,
+ * at records-demo.mastercoin.org: pure-JS SHA-256,
  * RFC 9162 Merkle proofs, AES-256-GCM, ECDSA P-256.
  */
 
-await import(new URL("../../vault.js", import.meta.url));
+await import(new URL("./vault.js", import.meta.url));
 
 const V = globalThis.RecordVault;
 if (!V) throw new Error("@mastercoin/records: record vault core failed to load");
