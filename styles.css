@@ -469,3 +469,18 @@ a.text-link { color: var(--accent); text-decoration: underline; text-underline-o
   .timeline { font-size: 11px; }
   .tl { font-size: 11px; padding: 0 2px; overflow-wrap: anywhere; }
 }
+
+.pub-cost h4 { margin: 0 0 8px; font-size: 16px; font-weight: 560; }
+.cost-table.pub-cost-table thead th:first-child { width: 34%; }
+.pub-cost-table tbody th { color: var(--text); font-weight: 550; }
+.pub-cost-table strong { font-weight: 550; color: var(--text); font-variant-numeric: tabular-nums; }
+@media (max-width: 720px) {
+  .cost-table.pub-cost-table tbody tr { display: block; }
+}
+
+@media (max-width: 720px) {
+  .cost-table.pub-cost-table tbody th { padding: 8px 10px 4px; }
+  .cost-table.pub-cost-table tbody td { display: flex; justify-content: space-between; gap: 8px; padding: 2px 10px; }
+  .cost-table.pub-cost-table tbody td:last-child { padding-bottom: 8px; }
+  .cost-table.pub-cost-table tbody td::before { margin: 0; }
+}
