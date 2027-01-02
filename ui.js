@@ -167,4 +167,19 @@
   how.addEventListener("click", (e) => {
     if (e.target === how) how.close();
   });
+
+  /* --- Theme toggle --- */
+  const themeBtn = $("btn-theme");
+  if (themeBtn) {
+    themeBtn.addEventListener("click", () => {
+      const root = document.documentElement;
+      const next = root.dataset.theme === "light" ? "dark" : "light";
+      root.dataset.theme = next;
+      try {
+        localStorage.setItem("mastercoin-records-theme", next);
+      } catch (e) {}
+      const mc = document.querySelector('meta[name="theme-color"]');
+      if (mc) mc.setAttribute("content", next === "light" ? "#f4f7fa" : "#070c12");
+    });
+  }
 })();
