@@ -37,6 +37,32 @@ node sdk/examples/dual-anchor.mjs         # the same root to Bitcoin (OTS) and E
 node recorder/record.mjs <file>           # record a file on Signet
 ```
 
+## 3-Minute Partner Quickstart (Title, Warranty, Insurance & MLS)
+
+Run the local Record Vault demo and verify your first industry attestation
+(zero external dependencies, Node ≥18 or Python 3):
+
+```sh
+# 1. Self-check SDK + recorder tests and start the local demo on http://127.0.0.1:8787
+./scripts/dev.sh
+
+# 2. Run the partner walkthrough (create, hash/seal, sign scoped token, prove & verify)
+node examples/first-attestation.mjs
+node examples/first-attestation.mjs --self-test
+
+# 3. Optional: anchor any record or file on Bitcoin Signet
+node recorder/status.mjs                  # show your local Signet test wallet address
+node recorder/record.mjs <file>           # broadcast Class C OP_RETURN anchor on Signet
+node recorder/verify.mjs <file>           # verify the file against the Signet tx
+```
+
+**Signet-only & zero protocol fees:** everything in this repo runs on
+**Bitcoin Signet** (worthless test coins from public faucets) or via public
+OpenTimestamps calendars. Mastercoin charges **zero protocol fees** —
+anchoring pays only the standard Bitcoin network miner fee (roughly 200 sats
+of Signet test coins per recording), and private record contents stay
+encrypted off-chain.
+
 ## Networks
 
 Signet is the working network today: free, public, and safe to break
